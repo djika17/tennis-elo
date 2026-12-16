@@ -14,7 +14,7 @@ Fonctionnalités visées :
 4. Statistiques agrégées (taux de victoire par surface et par année).
 5. Plus tard : probabilité de victoire entre deux joueurs, avec un test sur l'historique pour vérifier la calibration.
 
-Source des données : historiques de matchs en CSV publiés par Jeff Sackmann (dépôts `tennis_atp` et `tennis_wta` sur GitHub). La méthode Elo s'inspire de celle documentée sur Tennis Abstract : toujours la citer comme source dans le README et dans les commentaires pertinents. Ce projet est une réimplémentation assumée, pas une invention.
+Source des données : historiques de matchs en CSV compilés par Jeff Sackmann (licence CC BY-NC-SA 4.0), téléchargés depuis le miroir `Aneeshers/tennis-sackmann-archive` car ses dépôts `tennis_atp` et `tennis_wta` ne sont plus accessibles. La méthode Elo s'inspire de celle documentée sur Tennis Abstract : toujours la citer comme source dans le README et dans les commentaires pertinents. Ce projet est une réimplémentation assumée, pas une invention.
 
 ## Pile technique
 

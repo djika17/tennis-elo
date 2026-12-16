@@ -18,6 +18,15 @@ dotnet test
 dotnet run --project src/TennisElo.Api
 ```
 
+### Télécharger les données
+
+Les CSV ne sont pas versionnés. Depuis la racine du dépôt :
+
+```
+git clone https://github.com/Aneeshers/tennis-sackmann-archive data/sackmann-archive
+git -C data/sackmann-archive checkout 8373358
+```
+
 ## Structure
 
 | Projet | Rôle |
@@ -30,9 +39,9 @@ dotnet run --project src/TennisElo.Api
 
 ## Sources
 
-- **Données :** historiques de matchs de Jeff Sackmann ([tennis_atp](https://github.com/JeffSackmann/tennis_atp), [tennis_wta](https://github.com/JeffSackmann/tennis_wta)). Elles ont leur propre licence et ne sont pas redistribuées ici.
+- **Données :** historiques de matchs compilés par [Jeff Sackmann / Tennis Abstract](https://github.com/JeffSackmann), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (attribution, usage non commercial, partage dans les mêmes conditions). Elles ne sont pas redistribuées ici. Ses dépôts d'origine `tennis_atp` et `tennis_wta` n'étant plus accessibles (constaté en décembre 2026), les fichiers viennent d'un miroir tiers, [tennis-sackmann-archive](https://github.com/Aneeshers/tennis-sackmann-archive), au commit `8373358`. Les données ATP s'arrêtent à Roland-Garros 2026.
 - **Méthode Elo :** inspirée de celle documentée par [Tennis Abstract](https://www.tennisabstract.com/). Ce projet en est une réimplémentation.
 
 ## Licence
 
-Code sous licence [MIT](LICENSE). Elle ne couvre pas les données.
+Code sous licence [MIT](LICENSE). Elle ne couvre pas les données, qui restent sous CC BY-NC-SA 4.0.
