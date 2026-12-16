@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TennisElo.Api/TennisElo.Api.csproj" />
+    <Project Path="src/TennisElo.Core/TennisElo.Core.csproj" />
+    <Project Path="src/TennisElo.Infrastructure/TennisElo.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TennisElo.Api.IntegrationTests/TennisElo.Api.IntegrationTests.csproj" />
+    <Project Path="tests/TennisElo.Core.Tests/TennisElo.Core.Tests.csproj" />
+  </Folder>
+</Solution>
