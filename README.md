@@ -4,7 +4,7 @@
 
 API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois, matchs, face-à-face et classement Elo global et par surface.
 
-> **État : en construction.** La structure, la base de développement et la CI sont en place ; les fonctionnalités arrivent. Voir la [feuille de route](docs/PLAN.md).
+> **État : en construction.** La structure, la base de développement et la CI sont en place ; les fonctionnalités arrivent.
 
 ## Démarrer
 
@@ -15,6 +15,14 @@ cp .env.example .env        # puis choisir un mot de passe
 docker compose up -d        # lance PostgreSQL
 dotnet build
 dotnet test
+```
+
+Enregistrer la chaîne de connexion dans les user-secrets .NET, avec les valeurs de `.env`, puis créer les tables et lancer l'API :
+
+```
+dotnet user-secrets set "ConnectionStrings:TennisElo" "Host=localhost;Port=5432;Database=tennis_elo;Username=tennis;Password=<mot de passe>" --project src/TennisElo.Api
+dotnet tool restore
+dotnet ef database update --project src/TennisElo.Infrastructure --startup-project src/TennisElo.Api
 dotnet run --project src/TennisElo.Api
 ```
 

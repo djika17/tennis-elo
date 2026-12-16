@@ -433,3 +433,7 @@ recaps/
 
 # JetBrains Rider
 .idea/
+
+# Local working notes: only the README is versioned
+*.md
+!README.md
