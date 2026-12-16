@@ -4,19 +4,19 @@ Feuille de route et suivi. À mettre à jour à la fin de chaque session de trav
 
 ## État actuel
 
-- Date de dernière mise à jour : 2026-12-15
+- Date de dernière mise à jour : 2026-12-16
 - Phase : semaine 0 — mise en place du dépôt
-- Prochaine tâche : créer la solution et les projets, puis la CI
+- Prochaine tâche : vérifier la licence des données, puis proposer le modèle de données (semaine 1)
 
 ## Feuille de route
 
 ### Semaine 0 — Mise en place
-- [ ] Dépôt GitHub créé, cloné, `.gitignore` .NET, licence MIT, README minimal
-- [ ] Solution et projets (`Api`, `Core`, `Infrastructure`, deux projets de tests)
-- [ ] `docker-compose.yml` avec PostgreSQL ; l'API démarre
-- [ ] Workflow GitHub Actions : build + tests au vert
+- [x] Dépôt GitHub créé, cloné, `.gitignore` .NET, licence MIT, README minimal
+- [x] Solution et projets (`Api`, `Core`, `Infrastructure`, deux projets de tests)
+- [x] `docker-compose.yml` avec PostgreSQL ; l'API démarre
+- [x] Workflow GitHub Actions : build + tests au vert
 - [ ] Un premier test unitaire dans `Core.Tests`
-- [ ] `CLAUDE.md` et `docs/PLAN.md` en place
+- [x] `CLAUDE.md` et `docs/PLAN.md` en place
 
 ### Semaine 1 — Données
 - [ ] Modèle de données (joueurs, tournois, matchs) et migration initiale
