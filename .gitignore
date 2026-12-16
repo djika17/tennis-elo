@@ -426,5 +426,10 @@ FodyWeavers.xsd
 #*.lscache
 
 data/
+recaps/
 
 .env
+
+
+# JetBrains Rider
+.idea/
