@@ -69,10 +69,10 @@ public class MatchEndpointsTests(PostgreSqlFixture database) : ApiTestBase(datab
         new Player { Id = 1, FirstName = "Alex", LastName = "Martin" },
         new Player { Id = 2, FirstName = "Adam", LastName = "Novak" },
         new Player { Id = 3, FirstName = "Sam", LastName = "Lopez" },
-        new Tournament { Id = "2020-1", Name = "Old Open", Level = TournamentLevel.Tour, StartDate = new DateOnly(2020, 1, 6) },
+        new Tournament { Id = "2020-1", Name = "Old Open", Season = 2020, Level = TournamentLevel.Tour, StartDate = new DateOnly(2020, 1, 6) },
         new Tournament
         {
-            Id = "2021-1", Name = "New Open", Level = TournamentLevel.Tour, Surface = Surface.Clay, StartDate = new DateOnly(2021, 1, 4)
+            Id = "2021-1", Name = "New Open", Season = 2021, Level = TournamentLevel.Tour, Surface = Surface.Clay, StartDate = new DateOnly(2021, 1, 4)
         },
         CreateMatch("2020-1", 299, Round.SemiFinal, winnerId: 2, loserId: 3),
         CreateMatch("2020-1", 300, Round.Final, winnerId: 2, loserId: 1),

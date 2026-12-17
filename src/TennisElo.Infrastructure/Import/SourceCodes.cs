@@ -50,6 +50,14 @@ internal static class SourceCodes
         _ => throw new FormatException($"Unknown round '{code}'.")
     };
 
+    /// <summary>The first four characters of a tournament id are always the season, as in "2019-M020".</summary>
+    public static int ParseSeason(string tournamentId) =>
+        tournamentId.Length > 4
+        && tournamentId[4] == '-'
+        && int.TryParse(tournamentId.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var season)
+            ? season
+            : throw new FormatException($"Invalid tournament id '{tournamentId}'.");
+
     public static DateOnly ParseTournamentDate(string value) =>
         ParseDate(value) ?? throw new FormatException($"Invalid tournament date '{value}'.");
 

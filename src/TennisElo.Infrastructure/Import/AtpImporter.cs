@@ -123,6 +123,7 @@ public partial class AtpImporter(TennisEloDbContext context)
             {
                 Id = row.TournamentId,
                 Name = row.TournamentName,
+                Season = SourceCodes.ParseSeason(row.TournamentId),
                 Level = level,
                 StartDate = startDate
             };

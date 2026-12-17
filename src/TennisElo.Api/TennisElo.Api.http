@@ -8,6 +8,10 @@ GET {{TennisElo.Api_HostAddress}}/players/103819
 
 ###
 
+GET {{TennisElo.Api_HostAddress}}/tournaments?search=roland&season=2025
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/matches?playerId=103819&page=1&pageSize=5
 
 ###
