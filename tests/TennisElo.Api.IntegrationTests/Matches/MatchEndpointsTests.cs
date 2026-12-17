@@ -19,7 +19,7 @@ public class MatchEndpointsTests(PostgreSqlFixture database) : ApiTestBase(datab
 
         var expected = new MatchResponse(
             id,
-            new MatchTournamentResponse("2021-1", "New Open", Surface.Clay, TournamentLevel.Tour, new DateOnly(2021, 1, 4)),
+            new MatchTournamentResponse("2021-1", "New Open", 2021, Surface.Clay, TournamentLevel.Tour, new DateOnly(2021, 1, 4)),
             Round.Final,
             new MatchPlayerResponse(1, "Alex", "Martin", 5),
             new MatchPlayerResponse(3, "Sam", "Lopez", null),
@@ -60,6 +60,29 @@ public class MatchEndpointsTests(PostgreSqlFixture database) : ApiTestBase(datab
     }
 
     [Theory]
+    [InlineData("tournamentId=2020-1", 2)]
+    [InlineData("tournamentId=2020", 0)]                  // exact id, not a part of it
+    [InlineData("season=2020", 2)]
+    [InlineData("season=2021", 1)]
+    [InlineData("surface=Clay", 1)]
+    [InlineData("surface=Hard", 0)]                       // the surface of "Old Open" is unknown
+    [InlineData("playerId=1&season=2020", 1)]
+    [InlineData("playerId=3&season=2021&surface=Clay&tournamentId=2021-1", 1)]
+    [InlineData("playerId=2&surface=Clay", 0)]
+    public async Task GetMatches_Filters_AreCombined(string query, int expectedCount)
+    {
+        await SaveSampleAsync();
+
+        var result = await GetAsync<PagedResponse<MatchResponse>>($"/matches?{query}");
+
+        Assert.Equal(expectedCount, result.TotalCount);
+        Assert.Equal(expectedCount, result.Items.Count);
+    }
+
+    [Theory]
+    [InlineData("surface=Ice")]
+    [InlineData("surface=99")]
+    [InlineData("season=abc")]
     [InlineData("pageSize=101")]
     [InlineData("playerId=abc")]
     public Task GetMatches_InvalidParameter_ReturnsBadRequest(string query) =>

@@ -53,6 +53,8 @@ L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être r
 | `GET /tournaments?season=2025&level=GrandSlam` | Par catégorie : `GrandSlam`, `Masters`, `Tour`, `Finals`, `DavisCup`, `Olympics` (majuscules comprises) |
 | `GET /tournaments/2025-520` | Une édition d'un tournoi |
 | `GET /matches?playerId=103819` | Matchs, du tournoi le plus récent au plus ancien |
+| `GET /matches?playerId=103819&season=2017&surface=Grass` | Filtres combinés ; surfaces : `Hard`, `Clay`, `Grass`, `Carpet` |
+| `GET /matches?tournamentId=2025-520` | Matchs d'une édition d'un tournoi |
 | `GET /matches/{id}` | Un match |
 
 Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. En développement, la description OpenAPI est sur `/openapi/v1.json`.

@@ -14,6 +14,7 @@ public class MatchService(TennisEloDbContext context)
         new MatchTournamentResponse(
             m.Tournament!.Id,
             m.Tournament.Name,
+            m.Tournament.Season,
             m.Tournament.Surface,
             m.Tournament.Level,
             m.Tournament.StartDate),
@@ -30,16 +31,31 @@ public class MatchService(TennisEloDbContext context)
     /// approximation of the playing order, because the source does not give the date of each match.
     /// </summary>
     public Task<PagedResponse<MatchResponse>> GetMatchesAsync(
-        int? playerId,
+        MatchFilter filter,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
         IQueryable<Match> matches = context.Matches;
 
-        if (playerId is not null)
+        if (filter.PlayerId is { } playerId)
         {
             matches = matches.Where(m => m.WinnerId == playerId || m.LoserId == playerId);
+        }
+
+        if (filter.TournamentId is { } tournamentId)
+        {
+            matches = matches.Where(m => m.TournamentId == tournamentId);
+        }
+
+        if (filter.Season is { } season)
+        {
+            matches = matches.Where(m => m.Tournament!.Season == season);
+        }
+
+        if (filter.Surface is { } surface)
+        {
+            matches = matches.Where(m => m.Tournament!.Surface == surface);
         }
 
         return matches
