@@ -26,7 +26,7 @@ dotnet ef database update --project src/TennisElo.Infrastructure --startup-proje
 dotnet run --project src/TennisElo.Api
 ```
 
-### Télécharger les données
+### Importer les données
 
 Les CSV ne sont pas versionnés. Depuis la racine du dépôt :
 
@@ -35,15 +35,24 @@ git clone https://github.com/Aneeshers/tennis-sackmann-archive data/sackmann-arc
 git -C data/sackmann-archive checkout 8373358
 ```
 
+Une fois les tables créées, remplir la base :
+
+```
+dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp
+```
+
+L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 199 299 matchs ATP en simple du circuit principal, de 1968 à 2026.
+
 ## Structure
 
 | Projet | Rôle |
 | --- | --- |
 | `src/TennisElo.Api` | Endpoints HTTP et configuration |
 | `src/TennisElo.Core` | Domaine et logique métier, sans dépendance |
-| `src/TennisElo.Infrastructure` | Accès à PostgreSQL et import des CSV (à venir) |
+| `src/TennisElo.Infrastructure` | Accès à PostgreSQL et import des CSV |
+| `src/TennisElo.Importer` | Programme console qui lance l'import |
 | `tests/TennisElo.Core.Tests` | Tests unitaires |
-| `tests/TennisElo.Api.IntegrationTests` | Tests d'intégration |
+| `tests/TennisElo.Api.IntegrationTests` | Tests d'intégration, avec une base PostgreSQL temporaire (Docker requis) |
 
 ## Sources
 

@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/TennisElo.Api/TennisElo.Api.csproj" />
     <Project Path="src/TennisElo.Core/TennisElo.Core.csproj" />
+    <Project Path="src/TennisElo.Importer/TennisElo.Importer.csproj" />
     <Project Path="src/TennisElo.Infrastructure/TennisElo.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
