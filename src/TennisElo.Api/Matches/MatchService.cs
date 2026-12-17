@@ -43,6 +43,11 @@ public class MatchService(TennisEloDbContext context)
             matches = matches.Where(m => m.WinnerId == playerId || m.LoserId == playerId);
         }
 
+        if (filter.OpponentId is { } opponentId)
+        {
+            matches = matches.Where(m => m.WinnerId == opponentId || m.LoserId == opponentId);
+        }
+
         if (filter.TournamentId is { } tournamentId)
         {
             matches = matches.Where(m => m.TournamentId == tournamentId);
