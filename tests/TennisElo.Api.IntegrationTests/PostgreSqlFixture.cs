@@ -9,6 +9,8 @@ public class PostgreSqlFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
@@ -19,7 +21,7 @@ public class PostgreSqlFixture : IAsyncLifetime
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 
     public TennisEloDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<TennisEloDbContext>().UseNpgsql(_container.GetConnectionString()).Options);
+        new(new DbContextOptionsBuilder<TennisEloDbContext>().UseNpgsql(ConnectionString).Options);
 
     public async Task ClearAsync()
     {

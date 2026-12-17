@@ -5,7 +5,8 @@ using TennisElo.Infrastructure.Import;
 
 namespace TennisElo.Api.IntegrationTests.Import;
 
-public sealed class AtpImporterTests(PostgreSqlFixture database) : IClassFixture<PostgreSqlFixture>, IAsyncLifetime
+[Collection(PostgreSqlCollection.Name)]
+public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetime
 {
     // Invented data, in the format of the source.
     private const string Players = """

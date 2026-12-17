@@ -1,6 +1,17 @@
 @TennisElo.Api_HostAddress = http://localhost:5084
 
+GET {{TennisElo.Api_HostAddress}}/players?search=federer
+
+###
+
+GET {{TennisElo.Api_HostAddress}}/players/103819
+
+###
+
+GET {{TennisElo.Api_HostAddress}}/matches?playerId=103819&page=1&pageSize=5
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/openapi/v1.json
-Accept: application/json
 
 ###

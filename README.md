@@ -4,7 +4,7 @@
 
 API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois, matchs, face-à-face et classement Elo global et par surface.
 
-> **État : en construction.** La structure, la base de développement et la CI sont en place ; les fonctionnalités arrivent.
+> **État : en construction.** L'import des données et la consultation des joueurs et des matchs fonctionnent ; les statistiques, le face-à-face et le classement Elo arrivent.
 
 ## Démarrer
 
@@ -42,6 +42,17 @@ dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp
 ```
 
 L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 199 299 matchs ATP en simple du circuit principal, de 1968 à 2026.
+
+## Utiliser l'API
+
+| Endpoint | Résultat |
+| --- | --- |
+| `GET /players?search=federer` | Joueurs, avec recherche par nom |
+| `GET /players/103819` | Un joueur |
+| `GET /matches?playerId=103819` | Matchs, du tournoi le plus récent au plus ancien |
+| `GET /matches/{id}` | Un match |
+
+Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. En développement, la description OpenAPI est sur `/openapi/v1.json`.
 
 ## Structure
 
