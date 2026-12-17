@@ -1,16 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using TennisElo.Core.Matches;
+using TennisElo.Api.Matches;
 using TennisElo.Infrastructure.Persistence;
 
 namespace TennisElo.Api.HeadToHead;
 
 public class HeadToHeadService(TennisEloDbContext context)
 {
-    /// <summary>
-    /// Counts the wins of two players against each other, or returns null if one of them does not exist.
-    /// Walkovers and abandoned matches are left out, but every retirement counts: unlike the Elo rule
-    /// (<see cref="Match.CountsForElo"/>), the question is who won, not what the match says about their level.
-    /// </summary>
+    /// <summary>Counts the wins of two players against each other, or returns null if one of them does not exist.</summary>
     public async Task<HeadToHeadResponse?> GetHeadToHeadAsync(
         int playerId,
         int opponentId,
@@ -29,7 +25,7 @@ public class HeadToHeadService(TennisEloDbContext context)
         var surfaces = await context.Matches
             .Where(m => (m.WinnerId == playerId && m.LoserId == opponentId)
                 || (m.WinnerId == opponentId && m.LoserId == playerId))
-            .Where(m => m.Outcome != MatchOutcome.Walkover && m.Outcome != MatchOutcome.Abandoned)
+            .WhereCountsAsResult()
             .GroupBy(m => m.Tournament!.Surface)
             .Select(g => new HeadToHeadSurfaceResponse(
                 g.Key,

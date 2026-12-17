@@ -8,6 +8,10 @@ GET {{TennisElo.Api_HostAddress}}/players/103819
 
 ###
 
+GET {{TennisElo.Api_HostAddress}}/players/103819/stats
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/players/103819/head-to-head/104745
 
 ###
