@@ -15,7 +15,7 @@ public enum TournamentLevel
     /// <summary>Code F: season-ending events.</summary>
     Finals,
 
-    /// <summary>Code D.</summary>
+    /// <summary>Code D. In the source, each tie between two countries is a separate tournament.</summary>
     DavisCup,
 
     /// <summary>Code O.</summary>

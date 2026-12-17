@@ -50,6 +50,7 @@ L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être r
 | `GET /players?search=federer` | Joueurs, avec recherche par nom |
 | `GET /players/103819` | Un joueur |
 | `GET /tournaments?search=roland&season=2025` | Éditions de tournois, par nom et par saison |
+| `GET /tournaments?season=2025&level=GrandSlam` | Par catégorie : `GrandSlam`, `Masters`, `Tour`, `Finals`, `DavisCup`, `Olympics` (majuscules comprises) |
 | `GET /tournaments/2025-520` | Une édition d'un tournoi |
 | `GET /matches?playerId=103819` | Matchs, du tournoi le plus récent au plus ancien |
 | `GET /matches/{id}` | Un match |

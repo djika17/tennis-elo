@@ -30,6 +30,9 @@ public class TournamentEndpointsTests(PostgreSqlFixture database) : ApiTestBase(
     [InlineData("season=2019", new[] { "2019-352", "2019-520", "2019-M020" })]   // includes the one started in 2018
     [InlineData("season=2018", new[] { "2018-520" })]
     [InlineData("search=roland&season=2019", new[] { "2019-520" })]
+    [InlineData("level=GrandSlam", new[] { "2019-520", "2018-520" })]
+    [InlineData("level=GrandSlam&season=2019", new[] { "2019-520" })]
+    [InlineData("level=DavisCup", new string[0])]
     [InlineData("search=%25", new string[0])]                                    // % is not a wildcard
     [InlineData("season=1900", new string[0])]
     public async Task GetTournaments_Filters_ReturnMatchingEditions(string query, string[] expectedIds)
@@ -45,22 +48,26 @@ public class TournamentEndpointsTests(PostgreSqlFixture database) : ApiTestBase(
     [Theory]
     [InlineData("pageSize=101")]
     [InlineData("season=abc")]
+    [InlineData("level=Unknown")]
+    [InlineData("level=grandslam")] // case matters, as in the JSON
+    [InlineData("level=99")]
     public Task GetTournaments_InvalidParameter_ReturnsBadRequest(string query) =>
         AssertProblemAsync($"/tournaments?{query}", HttpStatusCode.BadRequest);
 
     private Task SaveSampleAsync() => SaveAsync(
-        CreateTournament("2018-520", "Roland Garros", 2018, new DateOnly(2018, 5, 28)),
+        CreateTournament("2018-520", "Roland Garros", 2018, new DateOnly(2018, 5, 28), TournamentLevel.GrandSlam),
         CreateTournament("2019-M020", "Brisbane", 2019, new DateOnly(2018, 12, 31)),
-        CreateTournament("2019-520", "Roland Garros", 2019, new DateOnly(2019, 5, 27)),
-        CreateTournament("2019-352", "Paris Masters", 2019, new DateOnly(2019, 10, 28)));
+        CreateTournament("2019-520", "Roland Garros", 2019, new DateOnly(2019, 5, 27), TournamentLevel.GrandSlam),
+        CreateTournament("2019-352", "Paris Masters", 2019, new DateOnly(2019, 10, 28), TournamentLevel.Masters));
 
-    private static Tournament CreateTournament(string id, string name, int season, DateOnly startDate) => new()
+    private static Tournament CreateTournament(
+        string id, string name, int season, DateOnly startDate, TournamentLevel level = TournamentLevel.Tour) => new()
     {
         Id = id,
         Name = name,
         Season = season,
         Surface = Surface.Hard,
-        Level = TournamentLevel.Tour,
+        Level = level,
         StartDate = startDate,
         DrawSize = 32
     };
