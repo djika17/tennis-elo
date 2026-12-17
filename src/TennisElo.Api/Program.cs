@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TennisElo.Api.HeadToHead;
 using TennisElo.Api.Matches;
 using TennisElo.Api.Players;
+using TennisElo.Api.PlayerStats;
 using TennisElo.Api.Tournaments;
 using TennisElo.Infrastructure.Persistence;
 
@@ -16,6 +17,7 @@ builder.Services.AddScoped<PlayerService>();
 builder.Services.AddScoped<TournamentService>();
 builder.Services.AddScoped<MatchService>();
 builder.Services.AddScoped<HeadToHeadService>();
+builder.Services.AddScoped<PlayerStatsService>();
 
 builder.Services.AddOpenApi();
 builder.Services.AddValidation();
@@ -43,5 +45,6 @@ app.MapPlayerEndpoints();
 app.MapTournamentEndpoints();
 app.MapMatchEndpoints();
 app.MapHeadToHeadEndpoints();
+app.MapPlayerStatsEndpoints();
 
 app.Run();
