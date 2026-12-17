@@ -114,7 +114,7 @@ public partial class AtpImporter(TennisEloDbContext context)
 
     private void SaveTournament(MatchRow row, Dictionary<string, Tournament> tournaments)
     {
-        var level = SourceCodes.ParseLevel(row.Level);
+        var level = SourceCodes.ParseLevel(row.Level, row.TournamentName);
         var startDate = SourceCodes.ParseTournamentDate(row.StartDate);
 
         if (!tournaments.TryGetValue(row.TournamentId, out var tournament))

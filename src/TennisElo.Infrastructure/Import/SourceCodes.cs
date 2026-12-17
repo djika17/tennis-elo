@@ -24,8 +24,13 @@ internal static class SourceCodes
         _ => throw new FormatException($"Unknown surface '{code}'.")
     };
 
-    public static TournamentLevel ParseLevel(string code) => code switch
+    /// <summary>
+    /// The source uses the code O for the Olympics only since 2024. Earlier editions have the code A,
+    /// so they are recognised by their name, such as "Rio Olympics".
+    /// </summary>
+    public static TournamentLevel ParseLevel(string code, string tournamentName) => code switch
     {
+        "A" when tournamentName.EndsWith(" Olympics", StringComparison.Ordinal) => TournamentLevel.Olympics,
         "G" => TournamentLevel.GrandSlam,
         "M" => TournamentLevel.Masters,
         "A" => TournamentLevel.Tour,

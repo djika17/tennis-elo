@@ -18,6 +18,6 @@ public enum TournamentLevel
     /// <summary>Code D. In the source, each tie between two countries is a separate tournament.</summary>
     DavisCup,
 
-    /// <summary>Code O.</summary>
+    /// <summary>Code O since 2024, code A before: the import corrects the earlier editions.</summary>
     Olympics
 }

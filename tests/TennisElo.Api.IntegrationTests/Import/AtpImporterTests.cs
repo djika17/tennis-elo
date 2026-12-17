@@ -105,6 +105,20 @@ public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetim
         Assert.False(await context.Players.AnyAsync());
     }
 
+    [Theory]
+    [InlineData("Rio Olympics", "A", TournamentLevel.Olympics)]   // old editions have the code of other tournaments
+    [InlineData("Paris Olympics", "O", TournamentLevel.Olympics)]
+    [InlineData("Test Open", "A", TournamentLevel.Tour)]
+    public async Task ImportAsync_TournamentLevel_RecognisesOlympics(string name, string code, TournamentLevel expected)
+    {
+        WriteFiles(Final.Replace("Test Open", name).Replace(",32,A,", $",32,{code},"));
+
+        await ImportAsync();
+
+        await using var context = database.CreateContext();
+        Assert.Equal(expected, (await context.Tournaments.SingleAsync()).Level);
+    }
+
     [Fact]
     public async Task ImportAsync_InvalidTournamentId_Fails()
     {
