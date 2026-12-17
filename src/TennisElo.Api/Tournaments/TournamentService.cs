@@ -14,6 +14,7 @@ public class TournamentService(TennisEloDbContext context)
     public Task<PagedResponse<TournamentResponse>> GetTournamentsAsync(
         string? search,
         int? season,
+        TournamentLevel? level,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -29,6 +30,11 @@ public class TournamentService(TennisEloDbContext context)
         if (season is not null)
         {
             tournaments = tournaments.Where(t => t.Season == season);
+        }
+
+        if (level is not null)
+        {
+            tournaments = tournaments.Where(t => t.Level == level);
         }
 
         return tournaments
