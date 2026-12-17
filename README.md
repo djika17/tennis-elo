@@ -4,7 +4,7 @@
 
 API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois, matchs, face-à-face et classement Elo global et par surface.
 
-> **État : en construction.** L'import des données et la consultation des joueurs et des matchs fonctionnent ; les statistiques, le face-à-face et le classement Elo arrivent.
+> **État : en construction.** L'import des données et la consultation des joueurs, des tournois et des matchs fonctionnent ; les statistiques, le face-à-face et le classement Elo arrivent.
 
 ## Démarrer
 
@@ -49,6 +49,8 @@ L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être r
 | --- | --- |
 | `GET /players?search=federer` | Joueurs, avec recherche par nom |
 | `GET /players/103819` | Un joueur |
+| `GET /tournaments?search=roland&season=2025` | Éditions de tournois, par nom et par saison |
+| `GET /tournaments/2025-520` | Une édition d'un tournoi |
 | `GET /matches?playerId=103819` | Matchs, du tournoi le plus récent au plus ancien |
 | `GET /matches/{id}` | Un match |
 

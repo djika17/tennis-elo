@@ -20,9 +20,9 @@ public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetim
     private const string MatchHeader =
         "tourney_id,tourney_name,surface,draw_size,tourney_level,tourney_date,match_num,winner_id,loser_id,score,best_of,round,minutes,winner_rank,loser_rank";
 
-    private const string Final = "2020-1,Test Open,Clay,32,A,20200106,300,1,2,6-4 2-1 RET,3,F,55,10,";
-    private const string SemiFinal = "2020-1,Test Open,Clay,32,A,20200106,299,2,1,6-4 6-3,3,SF,,,";
-    private const string UnknownPlayerMatch = "2020-1,Test Open,Clay,32,A,20200106,298,1,199999,6-4 6-3,3,SF,,,";
+    private const string Final = "2020-1,Test Open,Clay,32,A,20191230,300,1,2,6-4 2-1 RET,3,F,55,10,";
+    private const string SemiFinal = "2020-1,Test Open,Clay,32,A,20191230,299,2,1,6-4 6-3,3,SF,,,";
+    private const string UnknownPlayerMatch = "2020-1,Test Open,Clay,32,A,20191230,298,1,199999,6-4 6-3,3,SF,,,";
 
     private readonly string _directory = Directory.CreateTempSubdirectory("tennis-elo-").FullName;
 
@@ -51,7 +51,8 @@ public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetim
         Assert.Equal(10, match.WinnerRank);
         Assert.Null(match.LoserRank);
         Assert.Equal(Surface.Clay, match.Tournament!.Surface);
-        Assert.Equal(new DateOnly(2020, 1, 6), match.Tournament.StartDate);
+        Assert.Equal(new DateOnly(2019, 12, 30), match.Tournament.StartDate);
+        Assert.Equal(2020, match.Tournament.Season);
 
         // Incomplete birth date, unknown hand and impossible height are stored as missing.
         Assert.Equal("Lopez", match.Loser!.LastName);
@@ -102,6 +103,16 @@ public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetim
         await using var context = database.CreateContext();
         Assert.False(await context.Matches.AnyAsync());
         Assert.False(await context.Players.AnyAsync());
+    }
+
+    [Fact]
+    public async Task ImportAsync_InvalidTournamentId_Fails()
+    {
+        WriteFiles(Final.Replace("2020-1", "Open"));
+
+        var exception = await Assert.ThrowsAsync<ImportException>(ImportAsync);
+
+        Assert.Equal("atp_matches_2020.csv, line 2: Invalid tournament id 'Open'.", exception.Message);
     }
 
     private async Task<ImportResult> ImportAsync()

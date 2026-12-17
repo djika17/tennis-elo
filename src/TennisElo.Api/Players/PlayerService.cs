@@ -22,9 +22,9 @@ public class PlayerService(TennisEloDbContext context)
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var pattern = $"%{EscapeLikePattern(search.Trim())}%";
+            var pattern = LikePattern.Contains(search);
             players = players.Where(p =>
-                EF.Functions.ILike((p.FirstName ?? "") + " " + (p.LastName ?? ""), pattern, @"\"));
+                EF.Functions.ILike((p.FirstName ?? "") + " " + (p.LastName ?? ""), pattern, LikePattern.EscapeCharacter));
         }
 
         return players
@@ -37,8 +37,4 @@ public class PlayerService(TennisEloDbContext context)
 
     public Task<PlayerResponse?> GetPlayerAsync(int id, CancellationToken cancellationToken) =>
         context.Players.Where(p => p.Id == id).Select(ToResponse).SingleOrDefaultAsync(cancellationToken);
-
-    /// <summary>Makes % and _ ordinary characters instead of LIKE wildcards.</summary>
-    private static string EscapeLikePattern(string value) =>
-        value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 }

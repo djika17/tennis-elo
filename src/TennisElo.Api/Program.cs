@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using TennisElo.Api.Matches;
 using TennisElo.Api.Players;
+using TennisElo.Api.Tournaments;
 using TennisElo.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,7 @@ var connectionString = builder.Configuration.GetConnectionString("TennisElo")
 
 builder.Services.AddDbContext<TennisEloDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<PlayerService>();
+builder.Services.AddScoped<TournamentService>();
 builder.Services.AddScoped<MatchService>();
 
 builder.Services.AddOpenApi();
@@ -36,6 +38,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapPlayerEndpoints();
+app.MapTournamentEndpoints();
 app.MapMatchEndpoints();
 
 app.Run();
