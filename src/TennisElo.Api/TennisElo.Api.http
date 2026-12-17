@@ -20,6 +20,14 @@ GET {{TennisElo.Api_HostAddress}}/matches?playerId=103819&page=1&pageSize=5
 
 ###
 
+GET {{TennisElo.Api_HostAddress}}/matches?playerId=103819&season=2017&surface=Grass
+
+###
+
+GET {{TennisElo.Api_HostAddress}}/matches?tournamentId=2025-520
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/openapi/v1.json
 
 ###

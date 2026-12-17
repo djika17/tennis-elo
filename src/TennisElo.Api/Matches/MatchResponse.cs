@@ -18,6 +18,7 @@ public record MatchResponse(
 public record MatchTournamentResponse(
     string Id,
     string Name,
+    int Season,
     Surface? Surface,
     TournamentLevel Level,
     DateOnly StartDate);
