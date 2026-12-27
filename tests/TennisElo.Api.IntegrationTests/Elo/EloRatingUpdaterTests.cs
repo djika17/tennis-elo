@@ -45,8 +45,8 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         // Player 3 only has a walkover, which does not count.
         var ratings = await GetRatingsAsync();
         Assert.Equal([1, 2], ratings.Select(r => r.PlayerId));
-        Assert.Equal(1565.6632, ratings[0].Rating, 4);
-        Assert.Equal(1434.3368, ratings[1].Rating, 4);
+        Assert.Equal(1265.6632, ratings[0].Rating, 4);
+        Assert.Equal(1134.3368, ratings[1].Rating, 4);
         Assert.All(ratings, r => Assert.Equal(1, r.MatchesPlayed));
         Assert.All(ratings, r => Assert.Equal(StartDate, r.LastTournamentDate));
     }
@@ -63,7 +63,7 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         // Carpet and unknown surfaces only count in the overall rating.
         var surfaceRatings = await GetSurfaceRatingsAsync();
         Assert.Equal(
-            [(1, Surface.Clay, 1565.7), (1, Surface.Grass, 1434.3), (2, Surface.Clay, 1434.3), (2, Surface.Grass, 1565.7)],
+            [(1, Surface.Clay, 1265.7), (1, Surface.Grass, 1134.3), (2, Surface.Clay, 1134.3), (2, Surface.Grass, 1265.7)],
             surfaceRatings.Select(r => (r.PlayerId, r.Surface, Math.Round(r.Rating, 1))));
         Assert.All(surfaceRatings, r => Assert.Equal(1, r.MatchesPlayed));
         Assert.All(await GetRatingsAsync(), r => Assert.Equal(4, r.MatchesPlayed));
@@ -102,7 +102,7 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         var ratings = await GetRatingsAsync();
         Assert.Equal([2, 3], ratings.Select(r => r.PlayerId));
         Assert.Equal([2, 3], (await GetSurfaceRatingsAsync()).Select(r => r.PlayerId));
-        Assert.Equal(1565.6632, ratings[0].Rating, 4);
+        Assert.Equal(1265.6632, ratings[0].Rating, 4);
     }
 
     private async Task<int> UpdateAsync()

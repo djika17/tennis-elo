@@ -51,6 +51,23 @@ public class PlayerStatsEndpointsTests(PostgreSqlFixture database) : ApiTestBase
         Assert.Equal(new WinLossRecord(2, 1), stats.Seasons[1].Record);
     }
 
+    [Theory]
+    [InlineData("", 3, 2)]
+    [InlineData("?includeChallengers=true", 5, 3)]
+    public async Task GetStats_ChallengersAndQualifying_AreCountedOnRequest(string query, int wins, int losses)
+    {
+        await SaveSampleAsync();
+        await SaveAsync(
+            CreateTournament("2020-9", 2020, Surface.Clay, new DateOnly(2020, 7, 6), TournamentLevel.Challenger),
+            CreateMatch("2020-9", winnerId: 1, loserId: 2),
+            CreateMatch("2020-1", winnerId: 1, loserId: 2, round: Round.QualifyingRound1),
+            CreateMatch("2020-1", winnerId: 2, loserId: 1, round: Round.QualifyingRound2));
+
+        var stats = await GetAsync<PlayerStatsResponse>($"/players/1/stats{query}");
+
+        Assert.Equal(new WinLossRecord(wins, losses), stats.Total);
+    }
+
     [Fact]
     public async Task GetStats_WritesWinRate()
     {
@@ -92,22 +109,23 @@ public class PlayerStatsEndpointsTests(PostgreSqlFixture database) : ApiTestBase
         CreateMatch("2020-1", winnerId: 1, loserId: 3, MatchOutcome.Walkover),
         CreateMatch("2020-1", winnerId: 3, loserId: 1, MatchOutcome.Abandoned));
 
-    private static Tournament CreateTournament(string id, int season, Surface? surface, DateOnly startDate) => new()
+    private static Tournament CreateTournament(
+        string id, int season, Surface? surface, DateOnly startDate, TournamentLevel level = TournamentLevel.Tour) => new()
     {
         Id = id,
         Name = id,
         Season = season,
         Surface = surface,
-        Level = TournamentLevel.Tour,
+        Level = level,
         StartDate = startDate
     };
 
     private Match CreateMatch(
-        string tournamentId, int winnerId, int loserId, MatchOutcome outcome = MatchOutcome.Completed) => new()
+        string tournamentId, int winnerId, int loserId, MatchOutcome outcome = MatchOutcome.Completed, Round round = Round.RoundRobin) => new()
     {
         TournamentId = tournamentId,
         MatchNumber = ++_matchNumber,
-        Round = Round.RoundRobin,
+        Round = round,
         WinnerId = winnerId,
         LoserId = loserId,
         Outcome = outcome,

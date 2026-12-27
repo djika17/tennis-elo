@@ -25,8 +25,8 @@ public class EloRatingEngineTests
         var ratings = Compute(CreateMatch(Rome, 1, Round.Final, Alice, Bob));
 
         Assert.Equal(2, ratings.Count);
-        Assert.Equal(1565.6632, ratings[Alice].Rating, 4);
-        Assert.Equal(1434.3368, ratings[Bob].Rating, 4);
+        Assert.Equal(1265.6632, ratings[Alice].Rating, 4);
+        Assert.Equal(1134.3368, ratings[Bob].Rating, 4);
         Assert.All(ratings.Values, r => Assert.Equal(1, r.MatchesPlayed));
         Assert.All(ratings.Values, r => Assert.Equal(Rome.StartDate, r.LastTournamentDate));
     }
@@ -44,7 +44,7 @@ public class EloRatingEngineTests
             CreateMatch(second, 1, Round.Final, Alice, Carol));
 
         // Carol loses less than against a new player, because the win on clay already raised Alice's rating.
-        Assert.Equal(1446.6011, ratings[Carol].Rating, 3);
+        Assert.Equal(1146.6011, ratings[Carol].Rating, 3);
         Assert.Equal(2, ratings[Alice].MatchesPlayed);
         Assert.Equal(second.StartDate, ratings[Alice].LastTournamentDate);
     }
@@ -60,7 +60,7 @@ public class EloRatingEngineTests
             CreateMatch(Halle, 1, Round.SemiFinal, Bob, Alice, outcome, winnerSets, loserSets),
             CreateMatch(Halle, 2, Round.SemiFinal, Carol, Bob, outcome, winnerSets, loserSets));
 
-        Assert.Equal(1565.6632, ratings[Alice].Rating, 4);
+        Assert.Equal(1265.6632, ratings[Alice].Rating, 4);
         Assert.Equal(1, ratings[Alice].MatchesPlayed);
         Assert.Equal(Rome.StartDate, ratings[Alice].LastTournamentDate);
         Assert.False(ratings.ContainsKey(Carol));
@@ -82,9 +82,21 @@ public class EloRatingEngineTests
             CreateMatch(Rome, 1, Round.Final, Alice, Carol),
             CreateMatch(Rome, 2, Round.SemiFinal, Alice, Bob));
 
-        // Alice met Carol after beating Bob. In the other order, Carol would be at 1434.
-        Assert.Equal(1434.3368, ratings[Bob].Rating, 4);
-        Assert.Equal(1446.6011, ratings[Carol].Rating, 3);
+        // Alice met Carol after beating Bob. In the other order, Carol would be at 1134.
+        Assert.Equal(1134.3368, ratings[Bob].Rating, 4);
+        Assert.Equal(1146.6011, ratings[Carol].Rating, 3);
+    }
+
+    [Fact]
+    public void Compute_QualifyingRounds_ComeBeforeTheMainDraw()
+    {
+        var ratings = Compute(
+            CreateMatch(Rome, 1, Round.RoundOf128, Alice, Carol),
+            CreateMatch(Rome, 2, Round.QualifyingRound3, Alice, Bob));
+
+        // Same ratings as above: Alice qualified before meeting Carol.
+        Assert.Equal(1134.3368, ratings[Bob].Rating, 4);
+        Assert.Equal(1146.6011, ratings[Carol].Rating, 3);
     }
 
     [Fact]
@@ -119,10 +131,10 @@ public class EloRatingEngineTests
         var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).ToDictionary(r => r.PlayerId);
         var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).ToDictionary(r => r.PlayerId);
 
-        // Each surface starts again from 1500: one win on clay, one loss on grass.
+        // Each surface starts again from 1200: one win on clay, one loss on grass.
         Assert.Equal(new EloRating(Alice, clay[Alice].Rating, 1, Rome.StartDate), clay[Alice]);
-        Assert.Equal(1565.6632, clay[Alice].Rating, 4);
-        Assert.Equal(1434.3368, grass[Alice].Rating, 4);
+        Assert.Equal(1265.6632, clay[Alice].Rating, 4);
+        Assert.Equal(1134.3368, grass[Alice].Rating, 4);
         Assert.False(clay.ContainsKey(Carol));
         Assert.False(grass.ContainsKey(Carol));
     }

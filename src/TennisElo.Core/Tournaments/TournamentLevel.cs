@@ -19,5 +19,8 @@ public enum TournamentLevel
     DavisCup,
 
     /// <summary>Code O since 2024, code A before: the import corrects the earlier editions.</summary>
-    Olympics
+    Olympics,
+
+    /// <summary>Code C: ATP Challenger Tour, the level below the main tour.</summary>
+    Challenger
 }

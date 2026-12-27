@@ -10,6 +10,7 @@ public class HeadToHeadService(TennisEloDbContext context)
     public async Task<HeadToHeadResponse?> GetHeadToHeadAsync(
         int playerId,
         int opponentId,
+        bool includeChallengers,
         CancellationToken cancellationToken)
     {
         var players = await context.Players
@@ -22,7 +23,8 @@ public class HeadToHeadService(TennisEloDbContext context)
             return null;
         }
 
-        var surfaces = await context.Matches
+        var matches = includeChallengers ? context.Matches : context.Matches.WhereMainTour();
+        var surfaces = await matches
             .Where(m => (m.WinnerId == playerId && m.LoserId == opponentId)
                 || (m.WinnerId == opponentId && m.LoserId == playerId))
             .WhereCountsAsResult()

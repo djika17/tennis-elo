@@ -42,6 +42,23 @@ public class HeadToHeadEndpointsTests(PostgreSqlFixture database) : ApiTestBase(
         Assert.Equal(new HeadToHeadSurfaceResponse(Surface.Clay, 0, 2), result.Surfaces[1]);
     }
 
+    [Theory]
+    [InlineData("", 3, 2)]
+    [InlineData("?includeChallengers=true", 4, 4)]
+    public async Task GetHeadToHead_ChallengersAndQualifying_AreCountedOnRequest(string query, int wins, int opponentWins)
+    {
+        await SaveSampleAsync();
+        await SaveAsync(
+            CreateTournament("2020-9", Surface.Clay, TournamentLevel.Challenger),
+            CreateMatch("2020-9", winnerId: 1, loserId: 2),
+            CreateMatch("2020-1", winnerId: 2, loserId: 1, round: Round.QualifyingRound1),
+            CreateMatch("2020-1", winnerId: 2, loserId: 1, round: Round.QualifyingRound3));
+
+        var result = await GetAsync<HeadToHeadResponse>($"/players/1/head-to-head/2{query}");
+
+        Assert.Equal((wins, opponentWins), (result.Player.Wins, result.Opponent.Wins));
+    }
+
     [Fact]
     public async Task GetHeadToHead_PlayersWhoNeverMet_ReturnsZero()
     {
@@ -99,22 +116,23 @@ public class HeadToHeadEndpointsTests(PostgreSqlFixture database) : ApiTestBase(
         // Another opponent.
         CreateMatch("2020-1", winnerId: 1, loserId: 3));
 
-    private static Tournament CreateTournament(string id, Surface? surface) => new()
+    private static Tournament CreateTournament(
+        string id, Surface? surface, TournamentLevel level = TournamentLevel.Tour) => new()
     {
         Id = id,
         Name = id,
         Season = 2020,
         Surface = surface,
-        Level = TournamentLevel.Tour,
+        Level = level,
         StartDate = new DateOnly(2020, 1, 6)
     };
 
     private Match CreateMatch(
-        string tournamentId, int winnerId, int loserId, MatchOutcome outcome = MatchOutcome.Completed) => new()
+        string tournamentId, int winnerId, int loserId, MatchOutcome outcome = MatchOutcome.Completed, Round round = Round.RoundRobin) => new()
     {
         TournamentId = tournamentId,
         MatchNumber = ++_matchNumber,
-        Round = Round.RoundRobin,
+        Round = round,
         WinnerId = winnerId,
         LoserId = loserId,
         Outcome = outcome,

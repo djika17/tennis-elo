@@ -9,7 +9,10 @@ namespace TennisElo.Api.PlayerStats;
 public class PlayerStatsService(TennisEloDbContext context)
 {
     /// <summary>Returns the career record of a player, or null if the player does not exist.</summary>
-    public async Task<PlayerStatsResponse?> GetStatsAsync(int playerId, CancellationToken cancellationToken)
+    public async Task<PlayerStatsResponse?> GetStatsAsync(
+        int playerId,
+        bool includeChallengers,
+        CancellationToken cancellationToken)
     {
         var player = await context.Players
             .Where(p => p.Id == playerId)
@@ -21,8 +24,10 @@ public class PlayerStatsService(TennisEloDbContext context)
             return null;
         }
 
+        var matches = includeChallengers ? context.Matches : context.Matches.WhereMainTour();
+
         // The database counts once, by season and surface. Every total below is a sum of these few rows.
-        var rows = await context.Matches
+        var rows = await matches
             .Where(m => m.WinnerId == playerId || m.LoserId == playerId)
             .WhereCountsAsResult()
             .GroupBy(m => new { m.Tournament!.Season, m.Tournament.Surface })

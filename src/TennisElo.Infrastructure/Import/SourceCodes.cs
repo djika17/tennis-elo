@@ -37,11 +37,15 @@ internal static class SourceCodes
         "F" => TournamentLevel.Finals,
         "D" => TournamentLevel.DavisCup,
         "O" => TournamentLevel.Olympics,
+        "C" => TournamentLevel.Challenger,
         _ => throw new FormatException($"Unknown tournament level '{code}'.")
     };
 
     public static Round ParseRound(string code) => code switch
     {
+        "Q1" => Round.QualifyingRound1,
+        "Q2" => Round.QualifyingRound2,
+        "Q3" => Round.QualifyingRound3,
         "ER" => Round.EarlyRound,
         "RR" => Round.RoundRobin,
         "R128" => Round.RoundOf128,

@@ -34,7 +34,7 @@ try
     Console.WriteLine();
     Console.WriteLine($"Players:     {result.Players.Added} added, {result.Players.Updated} updated");
     Console.WriteLine($"Tournaments: {result.Tournaments.Added} added, {result.Tournaments.Updated} updated");
-    Console.WriteLine($"Matches:     {result.Matches.Added} added, {result.Matches.Updated} updated, {result.SkippedMatches} skipped (unknown player)");
+    Console.WriteLine($"Matches:     {result.Matches.Added} added, {result.Matches.Updated} updated, {result.SkippedMatches} skipped (unknown player, or same player twice)");
     Console.WriteLine($"Duration:    {stopwatch.Elapsed.TotalSeconds:F0} s");
 
     stopwatch.Restart();

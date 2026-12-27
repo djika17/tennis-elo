@@ -62,6 +62,16 @@ public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task ImportAsync_SamePlayerOnBothSides_IsSkipped()
+    {
+        WriteFiles(Final, SemiFinal.Replace(",2,1,6-4 6-3", ",2,2,6-4 6-3"));
+
+        var result = await ImportAsync();
+
+        Assert.Equal((1, 1), (result.Matches.Added, result.SkippedMatches));
+    }
+
+    [Fact]
     public async Task ImportAsync_RunTwice_DoesNotChangeAnything()
     {
         WriteFiles(Final, SemiFinal);
@@ -117,6 +127,30 @@ public sealed class AtpImporterTests(PostgreSqlFixture database) : IAsyncLifetim
 
         await using var context = database.CreateContext();
         Assert.Equal(expected, (await context.Tournaments.SingleAsync()).Level);
+    }
+
+    [Fact]
+    public async Task ImportAsync_QualifyingAndChallengerFile_IsImported()
+    {
+        WriteFiles(Final);
+        File.WriteAllLines(
+            Path.Combine(_directory, "atp_matches_qual_chall_2020.csv"),
+            [
+                MatchHeader,
+                "2020-1,Test Open,Clay,32,A,20191230,100,1,2,6-4 6-3,3,Q1,,,", // same tournament as the final
+                "2020-1,Test Open,Clay,32,A,20191230,101,1,2,6-4 6-3,3,Q2,,,",
+                "2020-1,Test Open,Clay,32,A,20191230,102,1,2,6-4 6-3,3,Q3,,,",
+                "2020-9,Small Challenger,Hard,32,C,20200106,1,2,1,6-4 6-3,3,F,,,"
+            ]);
+
+        var result = await ImportAsync();
+
+        Assert.Equal(new ImportResult(new(2, 0), new(2, 0), new(5, 0), 0), result);
+        await using var context = database.CreateContext();
+        Assert.Equal(TournamentLevel.Challenger, (await context.Tournaments.SingleAsync(t => t.Id == "2020-9")).Level);
+        Assert.Equal(
+            [Round.QualifyingRound1, Round.QualifyingRound2, Round.QualifyingRound3, Round.Final],
+            await context.Matches.Where(m => m.TournamentId == "2020-1").OrderBy(m => m.MatchNumber).Select(m => m.Round).ToListAsync());
     }
 
     [Fact]

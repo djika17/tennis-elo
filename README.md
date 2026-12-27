@@ -41,7 +41,7 @@ Une fois les tables créées, remplir la base :
 dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp
 ```
 
-L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 199 299 matchs ATP en simple du circuit principal, de 1968 à 2026.
+L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 439 746 matchs ATP en simple, de 1968 à 2026 : 199 299 du circuit principal, et 240 447 de challengers et de qualifications (depuis 1978). Il ignore 114 lignes de la source : 110 avec un joueur inconnu et 4 où un joueur est inscrit contre lui-même.
 
 Après une mise à jour du code, relancer `dotnet ef database update` (voir plus haut) avant l'import, pour créer les nouvelles tables.
 
@@ -54,7 +54,7 @@ Après une mise à jour du code, relancer `dotnet ef database update` (voir plus
 | Colonne | Contenu |
 | --- | --- |
 | `PlayerId` | Joueur (clé primaire, et clé étrangère vers `Players`) |
-| `Rating` | Note après son dernier match compté ; tout joueur commence à 1500 |
+| `Rating` | Note après son dernier match compté ; tout joueur commence à 1200 |
 | `MatchesPlayed` | Nombre de matchs comptés dans l'Elo |
 | `LastTournamentDate` | Début du tournoi de son dernier match compté |
 
@@ -68,6 +68,23 @@ La moquette n'a pas de note propre, car le circuit ne l'utilise plus (dernier ma
 
 Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé.
 
+#### Pourquoi compter les challengers et les qualifications ?
+
+Un joueur arrive sur le circuit principal après des dizaines de matchs en dessous. Sans eux, l'Elo le découvre comme un inconnu. Une simulation sur l'historique le confirme : chaque match est prédit avec les notes d'avant le match, puis le pronostic est comparé au résultat. La mesure porte sur les mêmes 37 337 matchs du circuit principal, de 2013 à 2026.
+
+| Matchs utilisés | Note de départ | Score de Brier | Bons pronostics |
+| --- | --- | --- | --- |
+| Circuit principal seul | 1500 | 0,2155 | 65,9 % |
+| Tous | 1500, ou 1200 en challengers et qualifications | 0,2097 | 66,5 % |
+| **Tous** | **la même pour tous** | **0,2073** | **66,9 %** |
+
+Le score de Brier est la moyenne des écarts au carré entre la probabilité annoncée et le résultat : plus il est bas, mieux c'est.
+
+#### Pourquoi 1200 au départ, pour tous ?
+
+- **La même note pour tous :** on pourrait croire qu'un débutant en challenger doit partir plus bas. D'après la mesure ci-dessus, cela dégrade les prédictions.
+- **1200 plutôt que 1500 :** seul l'écart entre deux notes compte, donc les prédictions sont identiques. Avec 1500, toutes les notes seraient 300 points plus hautes. 1200 garde une échelle proche de celle de Tennis Abstract, qui part aussi d'un peu plus de 1200 depuis qu'il inclut les challengers.
+
 ## Utiliser l'API
 
 | Endpoint | Résultat |
@@ -75,12 +92,13 @@ Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent 
 | `GET /players?search=federer` | Joueurs, avec recherche par nom |
 | `GET /players/103819` | Un joueur |
 | `GET /players/103819/stats` | Victoires, défaites et taux de victoire (de 0 à 1), au total, par surface et par saison |
+| `GET /players/103819/stats?includeChallengers=true` | Les mêmes, avec les challengers et les qualifications |
 | `GET /players/103819/head-to-head/104745` | Face-à-face entre deux joueurs, au total et par surface |
 | `GET /rankings/elo` | Classement Elo global des joueurs actifs |
 | `GET /rankings/elo?includeInactive=true` | Le même, avec tous les joueurs depuis 1968 |
 | `GET /rankings/elo?surface=Clay` | Classement sur une surface : `Hard`, `Clay` ou `Grass` |
 | `GET /tournaments?search=roland&season=2025` | Éditions de tournois, par nom et par saison |
-| `GET /tournaments?season=2025&level=GrandSlam` | Par catégorie : `GrandSlam`, `Masters`, `Tour`, `Finals`, `DavisCup`, `Olympics` (majuscules comprises) |
+| `GET /tournaments?season=2025&level=GrandSlam` | Par catégorie : `GrandSlam`, `Masters`, `Tour`, `Finals`, `DavisCup`, `Olympics`, `Challenger` (majuscules comprises) |
 | `GET /tournaments/2025-520` | Une édition d'un tournoi |
 | `GET /matches?playerId=103819` | Matchs, du tournoi le plus récent au plus ancien |
 | `GET /matches?playerId=103819&season=2017&surface=Grass` | Filtres combinés ; surfaces : `Hard`, `Clay`, `Grass`, `Carpet` |
@@ -88,7 +106,7 @@ Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent 
 | `GET /matches?playerId=103819&opponentId=104745` | Tous les matchs entre deux joueurs, forfaits compris |
 | `GET /matches/{id}` | Un match |
 
-Le face-à-face et les statistiques ne comptent ni les forfaits avant match ni les matchs interrompus.
+Le face-à-face et les statistiques ne comptent ni les forfaits avant match ni les matchs interrompus. Par défaut, ils se limitent aux tableaux principaux du circuit principal, comme les bilans habituels ; `includeChallengers=true` ajoute les challengers et les qualifications (il existe aussi pour le face-à-face). Les listes de joueurs, de tournois et de matchs montrent toujours tout.
 
 Le classement Elo n'est pas en direct : `latestTournamentDate` donne la date de début du dernier tournoi pris en compte. Un joueur est actif s'il a joué dans les 52 semaines qui précèdent cette date, toutes surfaces confondues.
 
@@ -109,8 +127,8 @@ Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 a
 
 ## Sources
 
-- **Données :** historiques de matchs compilés par [Jeff Sackmann / Tennis Abstract](https://github.com/JeffSackmann), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (attribution, usage non commercial, partage dans les mêmes conditions). Elles ne sont pas redistribuées ici. Ses dépôts d'origine `tennis_atp` et `tennis_wta` n'étant plus accessibles (constaté en décembre 2026), les fichiers viennent d'un miroir tiers, [tennis-sackmann-archive](https://github.com/Aneeshers/tennis-sackmann-archive), au commit `8373358`. Les données ATP s'arrêtent à Roland-Garros 2026.
-- **Méthode Elo :** inspirée de celle documentée par [Tennis Abstract](https://www.tennisabstract.com/). Ce projet en est une réimplémentation, d'après l'article [An Introduction to Tennis Elo](https://www.tennisabstract.com/blog/2019/12/03/an-introduction-to-tennis-elo/). L'article ne donne pas les constantes du facteur K : la formule utilisée, `250 / (matchs joués + 5)^0,4`, est attribuée à FiveThirtyEight par des [sources secondaires](https://hongsuh7.github.io/2020/07/07/tennis-1.html). Différences assumées : pas de pénalité après une longue absence, et ni challengers ni qualifications pour l'instant.
+- **Données :** historiques de matchs compilés par [Jeff Sackmann / Tennis Abstract](https://github.com/JeffSackmann), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (attribution, usage non commercial, partage dans les mêmes conditions). Elles ne sont pas redistribuées ici. Ses dépôts d'origine `tennis_atp` et `tennis_wta` n'étant plus accessibles (constaté en décembre 2026), les fichiers viennent d'un miroir tiers, [tennis-sackmann-archive](https://github.com/Aneeshers/tennis-sackmann-archive), au commit `8373358`. Les données ATP s'arrêtent à Roland-Garros 2026 pour le circuit principal, et au 1er juin 2026 pour les challengers (date de début du tournoi).
+- **Méthode Elo :** inspirée de celle documentée par [Tennis Abstract](https://www.tennisabstract.com/). Ce projet en est une réimplémentation, d'après l'article [An Introduction to Tennis Elo](https://www.tennisabstract.com/blog/2019/12/03/an-introduction-to-tennis-elo/). L'article ne donne pas les constantes du facteur K : la formule utilisée, `250 / (matchs joués + 5)^0,4`, est attribuée à FiveThirtyEight par des [sources secondaires](https://hongsuh7.github.io/2020/07/07/tennis-1.html). Différences assumées : pas de pénalité après une longue absence, et une note de départ identique à tous les niveaux.
 
 ## Licence
 
