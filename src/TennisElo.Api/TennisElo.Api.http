@@ -40,6 +40,14 @@ GET {{TennisElo.Api_HostAddress}}/matches?tournamentId=2025-520
 
 ###
 
+GET {{TennisElo.Api_HostAddress}}/rankings/elo?pageSize=10
+
+###
+
+GET {{TennisElo.Api_HostAddress}}/rankings/elo?includeInactive=true
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/openapi/v1.json
 
 ###
