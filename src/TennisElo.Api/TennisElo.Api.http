@@ -48,6 +48,10 @@ GET {{TennisElo.Api_HostAddress}}/rankings/elo?includeInactive=true
 
 ###
 
+GET {{TennisElo.Api_HostAddress}}/rankings/elo?surface=Clay&pageSize=10
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/openapi/v1.json
 
 ###
