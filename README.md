@@ -43,6 +43,21 @@ dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp
 
 L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 199 299 matchs ATP en simple du circuit principal, de 1968 à 2026.
 
+Après une mise à jour du code, relancer `dotnet ef database update` (voir plus haut) avant l'import, pour créer les nouvelles tables.
+
+### Les notes Elo
+
+À la fin de chaque import, toutes les notes Elo globales sont recalculées à partir des matchs, puis remplacées en une seule transaction dans la table `PlayerRatings`. Cette table ne se modifie jamais à la main. Elle a une ligne par joueur ayant au moins un match compté :
+
+| Colonne | Contenu |
+| --- | --- |
+| `PlayerId` | Joueur (clé primaire, et clé étrangère vers `Players`) |
+| `Rating` | Note après son dernier match compté ; tout joueur commence à 1500 |
+| `MatchesPlayed` | Nombre de matchs comptés dans l'Elo |
+| `LastTournamentDate` | Début du tournoi de son dernier match compté |
+
+Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé.
+
 ## Utiliser l'API
 
 | Endpoint | Résultat |
@@ -70,8 +85,8 @@ Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 a
 | --- | --- |
 | `src/TennisElo.Api` | Endpoints HTTP et configuration |
 | `src/TennisElo.Core` | Domaine et logique métier, sans dépendance |
-| `src/TennisElo.Infrastructure` | Accès à PostgreSQL et import des CSV |
-| `src/TennisElo.Importer` | Programme console qui lance l'import |
+| `src/TennisElo.Infrastructure` | Accès à PostgreSQL, import des CSV et enregistrement des notes Elo |
+| `src/TennisElo.Importer` | Programme console qui lance l'import, puis le calcul de l'Elo |
 | `tests/TennisElo.Core.Tests` | Tests unitaires |
 | `tests/TennisElo.Api.IntegrationTests` | Tests d'intégration, avec une base PostgreSQL temporaire (Docker requis) |
 

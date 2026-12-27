@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TennisElo.Core.Elo;
 using TennisElo.Core.Matches;
 using TennisElo.Core.Players;
 using TennisElo.Core.Tournaments;
@@ -12,6 +13,8 @@ public class TennisEloDbContext(DbContextOptions<TennisEloDbContext> options) : 
     public DbSet<Tournament> Tournaments => Set<Tournament>();
 
     public DbSet<Match> Matches => Set<Match>();
+
+    public DbSet<PlayerRating> PlayerRatings => Set<PlayerRating>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TennisEloDbContext).Assembly);

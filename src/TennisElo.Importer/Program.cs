@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using TennisElo.Infrastructure.Elo;
 using TennisElo.Infrastructure.Import;
 using TennisElo.Infrastructure.Persistence;
 
@@ -35,6 +36,10 @@ try
     Console.WriteLine($"Tournaments: {result.Tournaments.Added} added, {result.Tournaments.Updated} updated");
     Console.WriteLine($"Matches:     {result.Matches.Added} added, {result.Matches.Updated} updated, {result.SkippedMatches} skipped (unknown player)");
     Console.WriteLine($"Duration:    {stopwatch.Elapsed.TotalSeconds:F0} s");
+
+    stopwatch.Restart();
+    var ratedPlayers = await new EloRatingUpdater(context).UpdateAsync();
+    Console.WriteLine($"Elo ratings: {ratedPlayers} players, computed in {stopwatch.Elapsed.TotalSeconds:F0} s");
     return 0;
 }
 catch (ImportException exception)
