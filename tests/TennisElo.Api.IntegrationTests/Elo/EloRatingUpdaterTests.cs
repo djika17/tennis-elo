@@ -27,7 +27,8 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
                 Name = "Rome",
                 Season = 2025,
                 Level = TournamentLevel.Masters,
-                StartDate = StartDate
+                StartDate = StartDate,
+                Surface = Surface.Clay
             },
             CreateMatch(1, Round.SemiFinal, winnerId: 1, loserId: 2, MatchOutcome.Completed),
             CreateMatch(2, Round.Final, winnerId: 3, loserId: 1, MatchOutcome.Walkover));
@@ -51,15 +52,37 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
     }
 
     [Fact]
+    public async Task UpdateAsync_StoresOneRatingPerPlayerAndRatedSurface()
+    {
+        await SaveTournamentAsync("2025-500", Surface.Grass, winnerId: 2, loserId: 1);
+        await SaveTournamentAsync("2025-600", Surface.Carpet, winnerId: 2, loserId: 1);
+        await SaveTournamentAsync("2025-700", null, winnerId: 2, loserId: 1);
+
+        await UpdateAsync();
+
+        // Carpet and unknown surfaces only count in the overall rating.
+        var surfaceRatings = await GetSurfaceRatingsAsync();
+        Assert.Equal(
+            [(1, Surface.Clay, 1565.7), (1, Surface.Grass, 1434.3), (2, Surface.Clay, 1434.3), (2, Surface.Grass, 1565.7)],
+            surfaceRatings.Select(r => (r.PlayerId, r.Surface, Math.Round(r.Rating, 1))));
+        Assert.All(surfaceRatings, r => Assert.Equal(1, r.MatchesPlayed));
+        Assert.All(await GetRatingsAsync(), r => Assert.Equal(4, r.MatchesPlayed));
+    }
+
+    [Fact]
     public async Task UpdateAsync_RunTwice_ReturnsSameRatings()
     {
         await UpdateAsync();
         var first = await GetRatingsAsync();
+        var firstBySurface = await GetSurfaceRatingsAsync();
 
         await UpdateAsync();
         var second = await GetRatingsAsync();
 
         Assert.Equal(first.Select(r => (r.PlayerId, r.Rating)), second.Select(r => (r.PlayerId, r.Rating)));
+        Assert.Equal(
+            firstBySurface.Select(r => (r.PlayerId, r.Surface, r.Rating)),
+            (await GetSurfaceRatingsAsync()).Select(r => (r.PlayerId, r.Surface, r.Rating)));
     }
 
     [Fact]
@@ -68,7 +91,7 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         await UpdateAsync();
         await using (var context = database.CreateContext())
         {
-            var match = await context.Matches.SingleAsync(m => m.MatchNumber == 1);
+            var match = await context.Matches.SingleAsync(m => m.TournamentId == "2025-416" && m.MatchNumber == 1);
             (match.WinnerId, match.LoserId) = (2, 3);
             await context.SaveChangesAsync();
         }
@@ -78,6 +101,7 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         // Player 1 has no counted match left, so their old rating must disappear.
         var ratings = await GetRatingsAsync();
         Assert.Equal([2, 3], ratings.Select(r => r.PlayerId));
+        Assert.Equal([2, 3], (await GetSurfaceRatingsAsync()).Select(r => r.PlayerId));
         Assert.Equal(1565.6632, ratings[0].Rating, 4);
     }
 
@@ -93,9 +117,38 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         return await context.PlayerRatings.OrderBy(r => r.PlayerId).ToListAsync();
     }
 
-    private static Match CreateMatch(int number, Round round, int winnerId, int loserId, MatchOutcome outcome) => new()
+    private async Task<List<PlayerSurfaceRating>> GetSurfaceRatingsAsync()
     {
-        TournamentId = "2025-416",
+        await using var context = database.CreateContext();
+        return await context.PlayerSurfaceRatings.OrderBy(r => r.PlayerId).ThenBy(r => r.Surface).ToListAsync();
+    }
+
+    private async Task SaveTournamentAsync(string id, Surface? surface, int winnerId, int loserId)
+    {
+        await using var context = database.CreateContext();
+        context.AddRange(
+            new Tournament
+            {
+                Id = id,
+                Name = id,
+                Season = 2025,
+                Level = TournamentLevel.Tour,
+                StartDate = StartDate.AddDays(30),
+                Surface = surface
+            },
+            CreateMatch(1, Round.Final, winnerId, loserId, MatchOutcome.Completed, id));
+        await context.SaveChangesAsync();
+    }
+
+    private static Match CreateMatch(
+        int number,
+        Round round,
+        int winnerId,
+        int loserId,
+        MatchOutcome outcome,
+        string tournamentId = "2025-416") => new()
+    {
+        TournamentId = tournamentId,
         MatchNumber = number,
         Round = round,
         WinnerId = winnerId,

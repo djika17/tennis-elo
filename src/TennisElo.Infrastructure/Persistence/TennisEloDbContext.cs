@@ -16,6 +16,8 @@ public class TennisEloDbContext(DbContextOptions<TennisEloDbContext> options) : 
 
     public DbSet<PlayerRating> PlayerRatings => Set<PlayerRating>();
 
+    public DbSet<PlayerSurfaceRating> PlayerSurfaceRatings => Set<PlayerSurfaceRating>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TennisEloDbContext).Assembly);
 }

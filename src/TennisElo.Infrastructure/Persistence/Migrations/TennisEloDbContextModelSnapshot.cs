@@ -41,6 +41,29 @@ namespace TennisElo.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayerRatings");
                 });
 
+            modelBuilder.Entity("TennisElo.Core.Elo.PlayerSurfaceRating", b =>
+                {
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Surface")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("LastTournamentDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MatchesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Rating")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("PlayerId", "Surface");
+
+                    b.ToTable("PlayerSurfaceRatings");
+                });
+
             modelBuilder.Entity("TennisElo.Core.Matches.Match", b =>
                 {
                     b.Property<int>("Id")
@@ -179,6 +202,17 @@ namespace TennisElo.Infrastructure.Persistence.Migrations
                     b.HasOne("TennisElo.Core.Players.Player", "Player")
                         .WithOne()
                         .HasForeignKey("TennisElo.Core.Elo.PlayerRating", "PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("TennisElo.Core.Elo.PlayerSurfaceRating", b =>
+                {
+                    b.HasOne("TennisElo.Core.Players.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
