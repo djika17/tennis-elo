@@ -78,7 +78,7 @@ Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 a
 ## Sources
 
 - **Données :** historiques de matchs compilés par [Jeff Sackmann / Tennis Abstract](https://github.com/JeffSackmann), sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (attribution, usage non commercial, partage dans les mêmes conditions). Elles ne sont pas redistribuées ici. Ses dépôts d'origine `tennis_atp` et `tennis_wta` n'étant plus accessibles (constaté en décembre 2026), les fichiers viennent d'un miroir tiers, [tennis-sackmann-archive](https://github.com/Aneeshers/tennis-sackmann-archive), au commit `8373358`. Les données ATP s'arrêtent à Roland-Garros 2026.
-- **Méthode Elo :** inspirée de celle documentée par [Tennis Abstract](https://www.tennisabstract.com/). Ce projet en est une réimplémentation.
+- **Méthode Elo :** inspirée de celle documentée par [Tennis Abstract](https://www.tennisabstract.com/). Ce projet en est une réimplémentation, d'après l'article [An Introduction to Tennis Elo](https://www.tennisabstract.com/blog/2019/12/03/an-introduction-to-tennis-elo/). L'article ne donne pas les constantes du facteur K : la formule utilisée, `250 / (matchs joués + 5)^0,4`, est attribuée à FiveThirtyEight par des [sources secondaires](https://hongsuh7.github.io/2020/07/07/tennis-1.html). Différences assumées : pas de pénalité après une longue absence, et ni challengers ni qualifications pour l'instant.
 
 ## Licence
 

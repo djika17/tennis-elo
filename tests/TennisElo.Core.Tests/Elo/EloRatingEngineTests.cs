@@ -1,0 +1,157 @@
+using TennisElo.Core.Elo;
+using TennisElo.Core.Matches;
+using TennisElo.Core.Tournaments;
+
+namespace TennisElo.Core.Tests.Elo;
+
+public class EloRatingEngineTests
+{
+    private const int Alice = 1;
+    private const int Bob = 2;
+    private const int Carol = 3;
+
+    private static readonly Tournament Rome = CreateTournament("2025-416", new DateOnly(2025, 5, 7), Surface.Clay);
+    private static readonly Tournament Halle = CreateTournament("2025-500", new DateOnly(2025, 6, 16), Surface.Grass);
+
+    [Fact]
+    public void Compute_NoMatch_ReturnsNothing()
+    {
+        Assert.Empty(EloRatingEngine.Compute([]));
+    }
+
+    [Fact]
+    public void Compute_TwoNewPlayers_StartFromInitialRating()
+    {
+        var ratings = Compute(CreateMatch(Rome, 1, Round.Final, Alice, Bob));
+
+        Assert.Equal(2, ratings.Count);
+        Assert.Equal(1565.6632, ratings[Alice].Rating, 4);
+        Assert.Equal(1434.3368, ratings[Bob].Rating, 4);
+        Assert.All(ratings.Values, r => Assert.Equal(1, r.MatchesPlayed));
+        Assert.All(ratings.Values, r => Assert.Equal(Rome.StartDate, r.LastTournamentDate));
+    }
+
+    [Theory]
+    [InlineData(Surface.Clay)]
+    [InlineData(Surface.Grass)]
+    [InlineData(null)]
+    public void Compute_SurfaceChange_KeepsOneOverallRating(Surface? secondSurface)
+    {
+        var second = CreateTournament("2025-600", new DateOnly(2025, 7, 1), secondSurface);
+
+        var ratings = Compute(
+            CreateMatch(Rome, 1, Round.Final, Alice, Bob),
+            CreateMatch(second, 1, Round.Final, Alice, Carol));
+
+        // Carol loses less than against a new player, because the win on clay already raised Alice's rating.
+        Assert.Equal(1446.6011, ratings[Carol].Rating, 3);
+        Assert.Equal(2, ratings[Alice].MatchesPlayed);
+        Assert.Equal(second.StartDate, ratings[Alice].LastTournamentDate);
+    }
+
+    [Theory]
+    [InlineData(MatchOutcome.Walkover, null, null)]
+    [InlineData(MatchOutcome.Abandoned, 1, 0)]
+    [InlineData(MatchOutcome.Retired, 0, 0)]
+    public void Compute_MatchThatDoesNotCount_IsIgnored(MatchOutcome outcome, int? winnerSets, int? loserSets)
+    {
+        var ratings = Compute(
+            CreateMatch(Rome, 1, Round.Final, Alice, Bob),
+            CreateMatch(Halle, 1, Round.SemiFinal, Bob, Alice, outcome, winnerSets, loserSets),
+            CreateMatch(Halle, 2, Round.SemiFinal, Carol, Bob, outcome, winnerSets, loserSets));
+
+        Assert.Equal(1565.6632, ratings[Alice].Rating, 4);
+        Assert.Equal(1, ratings[Alice].MatchesPlayed);
+        Assert.Equal(Rome.StartDate, ratings[Alice].LastTournamentDate);
+        Assert.False(ratings.ContainsKey(Carol));
+    }
+
+    [Fact]
+    public void Compute_RetirementAfterOneSet_CountsLikeACompletedMatch()
+    {
+        var retired = Compute(CreateMatch(Rome, 1, Round.Final, Alice, Bob, MatchOutcome.Retired, 1, 0));
+        var completed = Compute(CreateMatch(Rome, 1, Round.Final, Alice, Bob));
+
+        Assert.Equal(completed, retired);
+    }
+
+    [Fact]
+    public void Compute_MatchNumbersContradictRounds_FollowsRounds()
+    {
+        var ratings = Compute(
+            CreateMatch(Rome, 1, Round.Final, Alice, Carol),
+            CreateMatch(Rome, 2, Round.SemiFinal, Alice, Bob));
+
+        // Alice met Carol after beating Bob. In the other order, Carol would be at 1434.
+        Assert.Equal(1434.3368, ratings[Bob].Rating, 4);
+        Assert.Equal(1446.6011, ratings[Carol].Rating, 3);
+    }
+
+    [Fact]
+    public void Compute_SameMatchesInAnotherOrder_ReturnsSameRatings()
+    {
+        // Two tournaments start on the same day: their order must not depend on the input.
+        var stuttgart = CreateTournament("2025-321", Halle.StartDate, Surface.Grass);
+        Match[] matches =
+        [
+            CreateMatch(Rome, 1, Round.RoundRobin, Alice, Bob),
+            CreateMatch(Rome, 2, Round.RoundRobin, Bob, Carol),
+            CreateMatch(Halle, 1, Round.Final, Carol, Alice),
+            CreateMatch(stuttgart, 1, Round.Final, Bob, Alice)
+        ];
+
+        Assert.Equal(Compute(matches), Compute([.. matches.Reverse()]));
+    }
+
+    [Fact]
+    public void Compute_TournamentNotLoaded_Throws()
+    {
+        var match = new Match
+        {
+            TournamentId = "2025-416",
+            MatchNumber = 1,
+            Round = Round.Final,
+            WinnerId = Alice,
+            LoserId = Bob,
+            BestOf = 3,
+            Outcome = MatchOutcome.Completed
+        };
+
+        Assert.Throws<ArgumentException>(() => EloRatingEngine.Compute([match]));
+    }
+
+    private static Dictionary<int, EloRating> Compute(params Match[] matches) =>
+        EloRatingEngine.Compute(matches).OrderBy(r => r.PlayerId).ToDictionary(r => r.PlayerId);
+
+    private static Tournament CreateTournament(string id, DateOnly startDate, Surface? surface) => new()
+    {
+        Id = id,
+        Name = id,
+        Season = startDate.Year,
+        Level = TournamentLevel.Tour,
+        StartDate = startDate,
+        Surface = surface
+    };
+
+    private static Match CreateMatch(
+        Tournament tournament,
+        int number,
+        Round round,
+        int winnerId,
+        int loserId,
+        MatchOutcome outcome = MatchOutcome.Completed,
+        int? winnerSets = 2,
+        int? loserSets = 0) => new()
+    {
+        TournamentId = tournament.Id,
+        Tournament = tournament,
+        MatchNumber = number,
+        Round = round,
+        WinnerId = winnerId,
+        LoserId = loserId,
+        BestOf = 3,
+        Outcome = outcome,
+        WinnerSets = winnerSets,
+        LoserSets = loserSets
+    };
+}
