@@ -9,7 +9,7 @@ using Match = TennisElo.Core.Matches.Match;
 namespace TennisElo.Infrastructure.Import;
 
 /// <summary>
-/// Imports ATP tour-level singles matches from Jeff Sackmann's CSV files.
+/// Imports ATP singles matches from Jeff Sackmann's CSV files: main tour, qualifying and Challengers.
 /// Rows are found by their source key, then added or updated, so the import can run again safely.
 /// </summary>
 public partial class AtpImporter(TennisEloDbContext context)
@@ -43,7 +43,7 @@ public partial class AtpImporter(TennisEloDbContext context)
         CancellationToken cancellationToken)
     {
         var allRows = CsvFile.Read<MatchRow>(file);
-        var rows = allRows.Where(r => r.Row.WinnerId != UnknownPlayerId && r.Row.LoserId != UnknownPlayerId).ToList();
+        var rows = allRows.Where(r => HasTwoKnownPlayers(r.Row)).ToList();
 
         // Load what already exists in a few queries instead of one query per row.
         var tournamentIds = rows.Select(r => r.Row.TournamentId).Distinct().ToList();
@@ -94,6 +94,10 @@ public partial class AtpImporter(TennisEloDbContext context)
 
         return result;
     }
+
+    /// <summary>A few rows of the source have an unknown player, or the same player on both sides.</summary>
+    private static bool HasTwoKnownPlayers(MatchRow row) =>
+        row.WinnerId != UnknownPlayerId && row.LoserId != UnknownPlayerId && row.WinnerId != row.LoserId;
 
     private void SavePlayer(PlayerRow row, Dictionary<int, Player> players)
     {
@@ -188,7 +192,7 @@ public partial class AtpImporter(TennisEloDbContext context)
             throw new ImportException($"Directory not found: {directory}");
         }
 
-        // The pattern leaves out doubles, futures, qualifying/challenger and amateur files.
+        // The pattern leaves out doubles, futures and amateur files.
         var files = Directory.GetFiles(directory, "atp_matches_*.csv")
             .Where(f => MatchFilePattern().IsMatch(Path.GetFileName(f)))
             .Order()
@@ -196,7 +200,7 @@ public partial class AtpImporter(TennisEloDbContext context)
 
         return files.Count > 0
             ? files
-            : throw new ImportException($"No atp_matches_YYYY.csv file found in {directory}");
+            : throw new ImportException($"No atp_matches_YYYY.csv or atp_matches_qual_chall_YYYY.csv file found in {directory}");
     }
 
     private static ImportResult Sum(ImportResult a, ImportResult b) => new(
@@ -207,6 +211,6 @@ public partial class AtpImporter(TennisEloDbContext context)
 
     private static EntityCounts Sum(EntityCounts a, EntityCounts b) => new(a.Added + b.Added, a.Updated + b.Updated);
 
-    [GeneratedRegex(@"^atp_matches_\d{4}\.csv$")]
+    [GeneratedRegex(@"^atp_matches_(qual_chall_)?\d{4}\.csv$")]
     private static partial Regex MatchFilePattern();
 }

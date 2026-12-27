@@ -6,6 +6,15 @@ namespace TennisElo.Core.Matches;
 /// </summary>
 public enum Round
 {
+    /// <summary>Code Q1. Qualifying matches decide who enters the main draw of a tournament.</summary>
+    QualifyingRound1,
+
+    /// <summary>Code Q2.</summary>
+    QualifyingRound2,
+
+    /// <summary>Code Q3.</summary>
+    QualifyingRound3,
+
     /// <summary>Code ER.</summary>
     EarlyRound,
 

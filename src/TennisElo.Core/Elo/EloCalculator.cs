@@ -8,8 +8,14 @@ namespace TennisElo.Core.Elo;
 /// </summary>
 public static class EloCalculator
 {
-    /// <summary>Rating before the first match. Arbitrary: only the difference between ratings matters.</summary>
-    public const double InitialRating = 1500;
+    /// <summary>
+    /// Rating before the first match, the same at every level. The number itself is arbitrary, because only
+    /// the difference between ratings matters: 1200 instead of the usual 1500 keeps the ratings on a scale
+    /// close to Tennis Abstract, which also uses a number in the low 1200s since it includes Challengers.
+    /// Unlike Tennis Abstract, it does not depend on the level: on this data, a lower start for Challenger
+    /// and qualifying players than for the others gave worse predictions.
+    /// </summary>
+    public const double InitialRating = 1200;
 
     /// <summary>Probability, from 0 to 1, that a player beats an opponent.</summary>
     public static double WinProbability(double rating, double opponentRating) =>

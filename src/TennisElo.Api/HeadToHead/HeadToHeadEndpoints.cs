@@ -9,14 +9,16 @@ public static class HeadToHeadEndpoints
         app.MapGet("/players/{playerId:int}/head-to-head/{opponentId:int}", GetHeadToHead)
             .WithTags("Players")
             .WithSummary("Compare the wins of two players against each other, in total and by surface.")
-            .WithDescription("Walkovers and abandoned matches are not counted.");
+            .WithDescription("Walkovers and abandoned matches are not counted. " +
+                "Only the main draws of the main tour are counted, unless includeChallengers is true: it adds Challenger tournaments and qualifying matches.");
     }
 
     private static async Task<Results<Ok<HeadToHeadResponse>, NotFound, ValidationProblem>> GetHeadToHead(
         int playerId,
         int opponentId,
         HeadToHeadService service,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool includeChallengers = false)
     {
         if (playerId == opponentId)
         {
@@ -26,7 +28,7 @@ public static class HeadToHeadEndpoints
             });
         }
 
-        return await service.GetHeadToHeadAsync(playerId, opponentId, cancellationToken) is { } headToHead
+        return await service.GetHeadToHeadAsync(playerId, opponentId, includeChallengers, cancellationToken) is { } headToHead
             ? TypedResults.Ok(headToHead)
             : TypedResults.NotFound();
     }
