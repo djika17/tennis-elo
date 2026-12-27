@@ -1,6 +1,9 @@
 namespace TennisElo.Core.Matches;
 
-/// <summary>Round of a match, with the matching code in the source data.</summary>
+/// <summary>
+/// Round of a match, with the matching code in the source data. Declared in playing order:
+/// the Elo computation sorts matches by this order.
+/// </summary>
 public enum Round
 {
     /// <summary>Code ER.</summary>
