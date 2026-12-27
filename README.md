@@ -85,6 +85,25 @@ Le score de Brier est la moyenne des écarts au carré entre la probabilité ann
 - **La même note pour tous :** on pourrait croire qu'un débutant en challenger doit partir plus bas. D'après la mesure ci-dessus, cela dégrade les prédictions.
 - **1200 plutôt que 1500 :** seul l'écart entre deux notes compte, donc les prédictions sont identiques. Avec 1500, toutes les notes seraient 300 points plus hautes. 1200 garde une échelle proche de celle de Tennis Abstract, qui part aussi d'un peu plus de 1200 depuis qu'il inclut les challengers.
 
+#### Les notes sont-elles crédibles ?
+
+Elles ont été comparées au [classement Elo de Tennis Abstract](https://tennisabstract.com/reports/atp_elo_ratings.html) du 14 décembre 2026 (100 premiers joueurs). Les données du projet s'arrêtent début juin 2026 : comparer les notes actuelles mélangerait la méthode et six mois de matchs. La comparaison porte donc sur la **meilleure note en carrière**, que Tennis Abstract publie avec son mois, pour les 74 joueurs qui l'ont atteinte avant juin 2026.
+
+- **Corrélation de 0,993** entre les deux séries.
+- **Même période :** pour 68 joueurs sur 74, le sommet tombe au même moment, à deux mois près.
+- **Écart moyen de +27 points**, assez régulier (écart-type de 16 points). Il tient à l'échelle et ne change pas les comparaisons entre joueurs.
+
+| Joueur | Tennis Abstract | TennisElo |
+| --- | --- | --- |
+| Novak Djokovic | 2437 (mai 2016) | 2446 (février 2016) |
+| Jannik Sinner | 2335 (mai 2026) | 2418 (mai 2026) |
+| Carlos Alcaraz | 2305 (mars 2026) | 2352 (mars 2026) |
+| Daniil Medvedev | 2196 (janvier 2022) | 2218 (janvier 2022) |
+| Alexander Zverev | 2175 (janvier 2022) | 2200 (janvier 2022) |
+| Stefanos Tsitsipas | 2138 (mai 2021) | 2164 (mai 2021) |
+
+L'écart est plus grand pour quelques joueurs, comme Sinner. La pénalité après une longue absence, que ce projet n'applique pas, est une explication possible, non vérifiée. Autre limite : la liste ne contient que des joueurs classés fin 2026, donc aucun ancien champion retraité. Les 20 premiers matchs de chaque joueur sont exclus de la recherche du sommet, car la note y varie trop.
+
 ## Utiliser l'API
 
 | Endpoint | Résultat |
