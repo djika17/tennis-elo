@@ -104,6 +104,42 @@ public class EloRatingEngineTests
     }
 
     [Fact]
+    public void ComputeForSurface_IgnoresOtherSurfaces()
+    {
+        var carpet = CreateTournament("2025-700", new DateOnly(2025, 7, 1), Surface.Carpet);
+        var unknown = CreateTournament("2025-800", new DateOnly(2025, 8, 1), null);
+        Match[] matches =
+        [
+            CreateMatch(Rome, 1, Round.Final, Alice, Bob),
+            CreateMatch(Halle, 1, Round.Final, Bob, Alice),
+            CreateMatch(carpet, 1, Round.Final, Carol, Alice),
+            CreateMatch(unknown, 1, Round.Final, Carol, Bob)
+        ];
+
+        var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).ToDictionary(r => r.PlayerId);
+        var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).ToDictionary(r => r.PlayerId);
+
+        // Each surface starts again from 1500: one win on clay, one loss on grass.
+        Assert.Equal(new EloRating(Alice, clay[Alice].Rating, 1, Rome.StartDate), clay[Alice]);
+        Assert.Equal(1565.6632, clay[Alice].Rating, 4);
+        Assert.Equal(1434.3368, grass[Alice].Rating, 4);
+        Assert.False(clay.ContainsKey(Carol));
+        Assert.False(grass.ContainsKey(Carol));
+    }
+
+    [Fact]
+    public void ComputeForSurface_PlayerWithoutMatchOnSurface_HasNoRating()
+    {
+        Assert.Empty(EloRatingEngine.ComputeForSurface([CreateMatch(Rome, 1, Round.Final, Alice, Bob)], Surface.Hard));
+    }
+
+    [Fact]
+    public void RatedSurfaces_LeaveOutCarpet()
+    {
+        Assert.Equal([Surface.Hard, Surface.Clay, Surface.Grass], EloRatingEngine.RatedSurfaces);
+    }
+
+    [Fact]
     public void Compute_TournamentNotLoaded_Throws()
     {
         var match = new Match

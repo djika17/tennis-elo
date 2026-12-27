@@ -47,7 +47,9 @@ Après une mise à jour du code, relancer `dotnet ef database update` (voir plus
 
 ### Les notes Elo
 
-À la fin de chaque import, toutes les notes Elo globales sont recalculées à partir des matchs, puis remplacées en une seule transaction dans la table `PlayerRatings`. Cette table ne se modifie jamais à la main. Elle a une ligne par joueur ayant au moins un match compté :
+À la fin de chaque import, toutes les notes Elo sont recalculées à partir des matchs, puis remplacées en une seule transaction dans deux tables, `PlayerRatings` et `PlayerSurfaceRatings`. Ces tables ne se modifient jamais à la main.
+
+`PlayerRatings` contient la note globale, avec une ligne par joueur ayant au moins un match compté :
 
 | Colonne | Contenu |
 | --- | --- |
@@ -55,6 +57,14 @@ Après une mise à jour du code, relancer `dotnet ef database update` (voir plus
 | `Rating` | Note après son dernier match compté ; tout joueur commence à 1500 |
 | `MatchesPlayed` | Nombre de matchs comptés dans l'Elo |
 | `LastTournamentDate` | Début du tournoi de son dernier match compté |
+
+`PlayerSurfaceRatings` contient la note calculée avec les seuls matchs d'une surface, avec une ligne par joueur et par surface jouée. Elle a les mêmes colonnes, limitées à cette surface, plus :
+
+| Colonne | Contenu |
+| --- | --- |
+| `Surface` | `Hard`, `Clay` ou `Grass` (forme la clé primaire avec `PlayerId`) |
+
+La moquette n'a pas de note propre, car le circuit ne l'utilise plus (dernier match des données en février 2017). Ses matchs et ceux dont la surface est inconnue comptent seulement dans la note globale.
 
 Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé.
 
