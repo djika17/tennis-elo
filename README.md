@@ -4,7 +4,7 @@
 
 API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois, matchs, face-à-face et classement Elo global et par surface.
 
-> **État : en construction.** L'import des données, la consultation des joueurs, des tournois et des matchs, le face-à-face, les statistiques par joueur et le classement Elo global fonctionnent ; l'Elo par surface arrive.
+> **État : en construction.** L'import des données, la consultation des joueurs, des tournois et des matchs, le face-à-face, les statistiques par joueur et le classement Elo, global et par surface, fonctionnent.
 
 ## Démarrer
 
@@ -78,6 +78,7 @@ Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent 
 | `GET /players/103819/head-to-head/104745` | Face-à-face entre deux joueurs, au total et par surface |
 | `GET /rankings/elo` | Classement Elo global des joueurs actifs |
 | `GET /rankings/elo?includeInactive=true` | Le même, avec tous les joueurs depuis 1968 |
+| `GET /rankings/elo?surface=Clay` | Classement sur une surface : `Hard`, `Clay` ou `Grass` |
 | `GET /tournaments?search=roland&season=2025` | Éditions de tournois, par nom et par saison |
 | `GET /tournaments?season=2025&level=GrandSlam` | Par catégorie : `GrandSlam`, `Masters`, `Tour`, `Finals`, `DavisCup`, `Olympics` (majuscules comprises) |
 | `GET /tournaments/2025-520` | Une édition d'un tournoi |
@@ -89,7 +90,9 @@ Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent 
 
 Le face-à-face et les statistiques ne comptent ni les forfaits avant match ni les matchs interrompus.
 
-Le classement Elo n'est pas en direct : `latestTournamentDate` donne la date de début du dernier tournoi pris en compte. Un joueur est actif s'il a joué dans les 52 semaines qui précèdent cette date.
+Le classement Elo n'est pas en direct : `latestTournamentDate` donne la date de début du dernier tournoi pris en compte. Un joueur est actif s'il a joué dans les 52 semaines qui précèdent cette date, toutes surfaces confondues.
+
+Sur une surface, `rating` est la moyenne de la note globale et de la note calculée avec les seuls matchs de cette surface, comme sur Tennis Abstract. Les deux notes et le nombre de matchs sur la surface sont dans `surfaceDetails`. Un joueur sans match sur la surface n'y figure pas.
 
 Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. En développement, la description OpenAPI est sur `/openapi/v1.json`.
 
