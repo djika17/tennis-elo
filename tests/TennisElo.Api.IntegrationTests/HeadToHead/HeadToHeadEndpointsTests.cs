@@ -76,7 +76,8 @@ public class HeadToHeadEndpointsTests(PostgreSqlFixture database) : ApiTestBase(
     [InlineData("/players/1/head-to-head/1", HttpStatusCode.BadRequest)]
     [InlineData("/matches?opponentId=2", HttpStatusCode.BadRequest)]
     [InlineData("/matches?playerId=1&opponentId=1", HttpStatusCode.BadRequest)]
-    public async Task InvalidPlayers_ReturnProblem(string url, HttpStatusCode expectedStatus)
+    [InlineData("/players/1/head-to-head/2?includeChallengers=maybe", HttpStatusCode.BadRequest)]
+    public async Task InvalidRequest_ReturnsProblem(string url, HttpStatusCode expectedStatus)
     {
         await SaveSampleAsync();
 
