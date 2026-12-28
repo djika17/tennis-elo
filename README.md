@@ -61,6 +61,22 @@ dotnet run --project src/TennisElo.Api
 
 L'import se lance aussi sans Docker : `dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp`.
 
+### Mettre en ligne
+
+L'API est prévue pour [Render](https://render.com), décrite dans `render.yaml`, et la base pour [Neon](https://neon.com). Les deux ont une offre gratuite.
+
+1. Créer un projet Neon à Francfort et noter sa chaîne de connexion directe (sans `-pooler`), au format .NET : `Host=…;Database=…;Username=…;Password=…;SSL Mode=VerifyFull`.
+2. Depuis un PC, la placer dans la variable d'environnement `ConnectionStrings__TennisElo`, puis créer les tables et importer les données :
+
+   ```
+   dotnet ef database update --project src/TennisElo.Infrastructure --startup-project src/TennisElo.Api
+   dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp
+   ```
+
+3. Sur Render, créer un *Blueprint* à partir du dépôt et saisir la même chaîne de connexion.
+
+Render déploie ensuite chaque changement de `main`, si la CI est verte. Il n'applique pas les migrations : relancer la première commande **avant** de fusionner un changement de schéma.
+
 ## Utiliser l'API
 
 La page `/swagger` liste les endpoints et permet de les essayer.
