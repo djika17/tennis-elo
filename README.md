@@ -4,7 +4,9 @@
 
 API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois, matchs, face-à-face et classement Elo global et par surface.
 
-> **État : en construction.** L'import des données, la consultation des joueurs, des tournois et des matchs, le face-à-face, les statistiques par joueur et le classement Elo, global et par surface, fonctionnent.
+Les données couvrent 439 746 matchs ATP en simple, de 1968 à juin 2026.
+
+**Sommaire :** [Démarrer](#démarrer) · [Utiliser l'API](#utiliser-lapi) · [Architecture](#architecture) · [Choix techniques](#choix-techniques) · [Les notes Elo](#les-notes-elo) · [Sources](#sources)
 
 ## Démarrer
 
@@ -59,65 +61,6 @@ dotnet run --project src/TennisElo.Api
 
 L'import se lance aussi sans Docker : `dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp`.
 
-### Les notes Elo
-
-À la fin de chaque import, toutes les notes Elo sont recalculées à partir des matchs, puis remplacées en une seule transaction dans deux tables, `PlayerRatings` et `PlayerSurfaceRatings`. Ces tables ne se modifient jamais à la main.
-
-`PlayerRatings` contient la note globale, avec une ligne par joueur ayant au moins un match compté :
-
-| Colonne | Contenu |
-| --- | --- |
-| `PlayerId` | Joueur (clé primaire, et clé étrangère vers `Players`) |
-| `Rating` | Note après son dernier match compté ; tout joueur commence à 1200 |
-| `MatchesPlayed` | Nombre de matchs comptés dans l'Elo |
-| `LastTournamentDate` | Début du tournoi de son dernier match compté |
-
-`PlayerSurfaceRatings` contient la note calculée avec les seuls matchs d'une surface, avec une ligne par joueur et par surface jouée. Elle a les mêmes colonnes, limitées à cette surface, plus :
-
-| Colonne | Contenu |
-| --- | --- |
-| `Surface` | `Hard`, `Clay` ou `Grass` (forme la clé primaire avec `PlayerId`) |
-
-La moquette n'a pas de note propre, car le circuit ne l'utilise plus (dernier match des données en février 2017). Ses matchs et ceux dont la surface est inconnue comptent seulement dans la note globale.
-
-Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé.
-
-#### Pourquoi compter les challengers et les qualifications ?
-
-Un joueur arrive sur le circuit principal après des dizaines de matchs en dessous. Sans eux, l'Elo le découvre comme un inconnu. Une simulation sur l'historique le confirme : chaque match est prédit avec les notes d'avant le match, puis le pronostic est comparé au résultat. La mesure porte sur les mêmes 37 337 matchs du circuit principal, de 2013 à 2026.
-
-| Matchs utilisés | Note de départ | Score de Brier | Bons pronostics |
-| --- | --- | --- | --- |
-| Circuit principal seul | 1500 | 0,2155 | 65,9 % |
-| Tous | 1500, ou 1200 en challengers et qualifications | 0,2097 | 66,5 % |
-| **Tous** | **la même pour tous** | **0,2073** | **66,9 %** |
-
-Le score de Brier est la moyenne des écarts au carré entre la probabilité annoncée et le résultat : plus il est bas, mieux c'est.
-
-#### Pourquoi 1200 au départ, pour tous ?
-
-- **La même note pour tous :** on pourrait croire qu'un débutant en challenger doit partir plus bas. D'après la mesure ci-dessus, cela dégrade les prédictions.
-- **1200 plutôt que 1500 :** seul l'écart entre deux notes compte, donc les prédictions sont identiques. Avec 1500, toutes les notes seraient 300 points plus hautes. 1200 garde une échelle proche de celle de Tennis Abstract, qui part aussi d'un peu plus de 1200 depuis qu'il inclut les challengers.
-
-#### Les notes sont-elles crédibles ?
-
-Elles ont été comparées au [classement Elo de Tennis Abstract](https://tennisabstract.com/reports/atp_elo_ratings.html) du 14 décembre 2026 (100 premiers joueurs). Les données du projet s'arrêtent début juin 2026 : comparer les notes actuelles mélangerait la méthode et six mois de matchs. La comparaison porte donc sur la **meilleure note en carrière**, que Tennis Abstract publie avec son mois, pour les 74 joueurs qui l'ont atteinte avant juin 2026.
-
-- **Corrélation de 0,993** entre les deux séries.
-- **Même période :** pour 68 joueurs sur 74, le sommet tombe au même moment, à deux mois près.
-- **Écart moyen de +27 points**, assez régulier (écart-type de 16 points). Il tient à l'échelle et ne change pas les comparaisons entre joueurs.
-
-| Joueur | Tennis Abstract | TennisElo |
-| --- | --- | --- |
-| Novak Djokovic | 2437 (mai 2016) | 2446 (février 2016) |
-| Jannik Sinner | 2335 (mai 2026) | 2418 (mai 2026) |
-| Carlos Alcaraz | 2305 (mars 2026) | 2352 (mars 2026) |
-| Daniil Medvedev | 2196 (janvier 2022) | 2218 (janvier 2022) |
-| Alexander Zverev | 2175 (janvier 2022) | 2200 (janvier 2022) |
-| Stefanos Tsitsipas | 2138 (mai 2021) | 2164 (mai 2021) |
-
-L'écart est plus grand pour quelques joueurs, comme Sinner. La pénalité après une longue absence, que ce projet n'applique pas, est une explication possible, non vérifiée. Autre limite : la liste ne contient que des joueurs classés fin 2026, donc aucun ancien champion retraité. Les 20 premiers matchs de chaque joueur sont exclus de la recherche du sommet, car la note y varie trop.
-
 ## Utiliser l'API
 
 | Endpoint | Résultat |
@@ -147,7 +90,32 @@ Sur une surface, `rating` est la moyenne de la note globale et de la note calcul
 
 Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. La description OpenAPI est sur `/openapi/v1.json`.
 
-## Structure
+## Architecture
+
+### Trajet des données
+
+```mermaid
+flowchart LR
+    csv["Fichiers CSV<br/>(Jeff Sackmann)"] --> importer["Importer<br/>import, puis calcul Elo"]
+    importer --> db[("PostgreSQL")]
+    migrations["Migrations<br/>création des tables"] --> db
+    db --> api["API<br/>lecture seule"]
+    api -->|JSON| client["Client HTTP"]
+```
+
+L'import et l'API sont deux programmes séparés. L'import se lance à la main et écrit dans la base ; l'API ne fait que la lire. Les notes Elo sont donc calculées une fois par import, pas à chaque requête.
+
+### Projets
+
+```mermaid
+flowchart TD
+    api["Api<br/>endpoints, services, DTO"] --> infra["Infrastructure<br/>EF Core, import des CSV"]
+    importer["Importer<br/>programme console"] --> infra
+    api --> core["Core<br/>domaine, calcul Elo"]
+    infra --> core
+```
+
+Une flèche signifie « dépend de ». `Core` ne dépend de rien : les règles métier, comme le calcul Elo, se testent sans base de données.
 
 | Projet | Rôle |
 | --- | --- |
@@ -157,6 +125,76 @@ Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 a
 | `src/TennisElo.Importer` | Programme console qui lance l'import, puis le calcul de l'Elo |
 | `tests/TennisElo.Core.Tests` | Tests unitaires |
 | `tests/TennisElo.Api.IntegrationTests` | Tests d'intégration, avec une base PostgreSQL temporaire (Docker requis) |
+
+## Choix techniques
+
+- **PostgreSQL plutôt que SQLite.** Il est courant en entreprise et simple à lancer avec Docker. SQLite aurait suffi pour ce volume, mais il est plus éloigné d'un environnement de production.
+- **Entity Framework Core plutôt que du SQL écrit à la main.** Les requêtes sont typées et le schéma évolue par migrations versionnées. En contrepartie, il faut surveiller le SQL généré.
+- **Pas de repository.** Le `DbContext` joue déjà ce rôle, et une couche de plus répéterait ses méthodes. En contrepartie, l'API dépend directement d'EF Core.
+- **Minimal APIs plutôt que contrôleurs.** Elles demandent moins de code pour une petite API. Les endpoints valident la requête, appellent un service et renvoient un DTO.
+- **Import idempotent.** Chaque ligne est ajoutée ou mise à jour selon la clé de la source, et un index unique refuse les doublons. Un code inconnu arrête l'import au lieu d'être ignoré, car il fausserait les statistiques en silence.
+- **Recalcul complet de l'Elo à chaque import.** Une note dépend de tous les matchs précédents, donc corriger un ancien match change les suivantes. Tout recalculer prend quelques secondes et évite de gérer des mises à jour partielles.
+- **Tests d'intégration sur un vrai PostgreSQL, avec Testcontainers.** La base en mémoire d'EF Core ne vérifie ni les index uniques ni les clés étrangères. En contrepartie, il faut Docker pour lancer les tests.
+- **Migrations dans un service séparé.** Avec Docker Compose, elles s'appliquent avant le démarrage de l'API. Si l'API s'en chargeait, chaque instance essaierait de modifier le schéma.
+
+## Les notes Elo
+
+À la fin de chaque import, toutes les notes Elo sont recalculées à partir des matchs, puis remplacées en une seule transaction dans deux tables, `PlayerRatings` et `PlayerSurfaceRatings`. Ces tables ne se modifient jamais à la main.
+
+`PlayerRatings` contient la note globale, avec une ligne par joueur ayant au moins un match compté :
+
+| Colonne | Contenu |
+| --- | --- |
+| `PlayerId` | Joueur (clé primaire, et clé étrangère vers `Players`) |
+| `Rating` | Note après son dernier match compté ; tout joueur commence à 1200 |
+| `MatchesPlayed` | Nombre de matchs comptés dans l'Elo |
+| `LastTournamentDate` | Début du tournoi de son dernier match compté |
+
+`PlayerSurfaceRatings` contient la note calculée avec les seuls matchs d'une surface, avec une ligne par joueur et par surface jouée. Elle a les mêmes colonnes, limitées à cette surface, plus :
+
+| Colonne | Contenu |
+| --- | --- |
+| `Surface` | `Hard`, `Clay` ou `Grass` (forme la clé primaire avec `PlayerId`) |
+
+La moquette n'a pas de note propre, car le circuit ne l'utilise plus (dernier match des données en février 2017). Ses matchs et ceux dont la surface est inconnue comptent seulement dans la note globale.
+
+Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé.
+
+### Pourquoi compter les challengers et les qualifications ?
+
+Un joueur arrive sur le circuit principal après des dizaines de matchs en dessous. Sans eux, l'Elo le découvre comme un inconnu. Une simulation sur l'historique le confirme : chaque match est prédit avec les notes d'avant le match, puis le pronostic est comparé au résultat. La mesure porte sur les mêmes 37 337 matchs du circuit principal, de 2013 à 2026.
+
+| Matchs utilisés | Note de départ | Score de Brier | Bons pronostics |
+| --- | --- | --- | --- |
+| Circuit principal seul | 1500 | 0,2155 | 65,9 % |
+| Tous | 1500, ou 1200 en challengers et qualifications | 0,2097 | 66,5 % |
+| **Tous** | **la même pour tous** | **0,2073** | **66,9 %** |
+
+Le score de Brier est la moyenne des écarts au carré entre la probabilité annoncée et le résultat : plus il est bas, mieux c'est.
+
+### Pourquoi 1200 au départ, pour tous ?
+
+- **La même note pour tous :** on pourrait croire qu'un débutant en challenger doit partir plus bas. D'après la mesure ci-dessus, cela dégrade les prédictions.
+- **1200 plutôt que 1500 :** seul l'écart entre deux notes compte, donc les prédictions sont identiques. Avec 1500, toutes les notes seraient 300 points plus hautes. 1200 garde une échelle proche de celle de Tennis Abstract, qui part aussi d'un peu plus de 1200 depuis qu'il inclut les challengers.
+
+### Les notes sont-elles crédibles ?
+
+Elles ont été comparées au [classement Elo de Tennis Abstract](https://tennisabstract.com/reports/atp_elo_ratings.html) du 14 décembre 2026 (100 premiers joueurs). Les données du projet s'arrêtent début juin 2026 : comparer les notes actuelles mélangerait la méthode et six mois de matchs. La comparaison porte donc sur la **meilleure note en carrière**, que Tennis Abstract publie avec son mois, pour les 74 joueurs qui l'ont atteinte avant juin 2026.
+
+- **Corrélation de 0,993** entre les deux séries.
+- **Même période :** pour 68 joueurs sur 74, le sommet tombe au même moment, à deux mois près.
+- **Écart moyen de +27 points**, assez régulier (écart-type de 16 points). Il tient à l'échelle et ne change pas les comparaisons entre joueurs.
+
+| Joueur | Tennis Abstract | TennisElo |
+| --- | --- | --- |
+| Novak Djokovic | 2437 (mai 2016) | 2446 (février 2016) |
+| Jannik Sinner | 2335 (mai 2026) | 2418 (mai 2026) |
+| Carlos Alcaraz | 2305 (mars 2026) | 2352 (mars 2026) |
+| Daniil Medvedev | 2196 (janvier 2022) | 2218 (janvier 2022) |
+| Alexander Zverev | 2175 (janvier 2022) | 2200 (janvier 2022) |
+| Stefanos Tsitsipas | 2138 (mai 2021) | 2164 (mai 2021) |
+
+L'écart est plus grand pour quelques joueurs, comme Sinner. La pénalité après une longue absence, que ce projet n'applique pas, est une explication possible, non vérifiée. Autre limite : la liste ne contient que des joueurs classés fin 2026, donc aucun ancien champion retraité. Les 20 premiers matchs de chaque joueur sont exclus de la recherche du sommet, car la note y varie trop.
 
 ## Sources
 
