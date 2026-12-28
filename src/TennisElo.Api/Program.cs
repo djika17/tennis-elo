@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
+using Serilog.Formatting.Compact;
 using TennisElo.Api.EloRanking;
 using TennisElo.Api.HeadToHead;
 using TennisElo.Api.Matches;
@@ -12,6 +14,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("TennisElo")
     ?? throw new InvalidOperationException("Connection string 'TennisElo' is missing. See the README to configure it.");
+
+builder.Services.AddSerilog(logger =>
+{
+    logger.ReadFrom.Configuration(builder.Configuration);
+
+    // Readable text on a developer's screen, one JSON object per line everywhere else, for tools to search.
+    if (builder.Environment.IsDevelopment())
+    {
+        logger.WriteTo.Console();
+    }
+    else
+    {
+        logger.WriteTo.Console(new RenderedCompactJsonFormatter());
+    }
+});
 
 builder.Services.AddDbContext<TennisEloDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<PlayerService>();
@@ -32,6 +49,9 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 
 var app = builder.Build();
 
+// One line per request, with its status and duration. First, to see the final status of failed requests.
+app.UseSerilogRequestLogging();
+
 // Both return ProblemDetails: the first for unhandled exceptions, the second for empty error responses.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -40,6 +60,7 @@ app.UseHttpsRedirection();
 
 // In every environment: the API is public and read-only, so its description is too.
 app.MapOpenApi();
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "TennisElo"));
 
 app.MapPlayerEndpoints();
 app.MapTournamentEndpoints();
