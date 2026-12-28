@@ -4,6 +4,10 @@
 
 API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois, matchs, face-à-face et classement Elo global et par surface.
 
+**Essayer l'API en ligne : <https://tennis-elo-viv4.onrender.com>**
+
+L'hébergement gratuit s'endort après 15 minutes sans visite. La première page peut alors mettre de 15 secondes à une minute à s'afficher ; les suivantes sont rapides.
+
 Les données couvrent 439 746 matchs ATP en simple, de 1968 à juin 2026.
 
 **Sommaire :** [Démarrer](#démarrer) · [Utiliser l'API](#utiliser-lapi) · [Architecture](#architecture) · [Choix techniques](#choix-techniques) · [Les notes Elo](#les-notes-elo) · [Sources](#sources)
