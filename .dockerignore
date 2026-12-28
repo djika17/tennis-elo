@@ -1,0 +1,9 @@
+# Only the source code is needed to build the images. Everything else stays out,
+# in particular the data files and the passwords in .env.
+*
+!dotnet-tools.json
+!src/
+**/bin/
+**/obj/
+**/*.user
+**/.env

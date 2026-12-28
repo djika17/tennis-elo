@@ -36,12 +36,10 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
 app.UseHttpsRedirection();
+
+// In every environment: the API is public and read-only, so its description is too.
+app.MapOpenApi();
 
 app.MapPlayerEndpoints();
 app.MapTournamentEndpoints();

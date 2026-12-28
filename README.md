@@ -8,11 +8,42 @@ API REST de statistiques de tennis, écrite en C# / .NET 10 : joueurs, tournois,
 
 ## Démarrer
 
-Prérequis : SDK .NET 10 et Docker.
+Prérequis : Docker et Git.
 
 ```
 cp .env.example .env        # puis choisir un mot de passe
-docker compose up -d        # lance PostgreSQL
+docker compose up -d        # base, tables, puis API
+```
+
+L'API répond sur <http://localhost:8080/players>. La base est vide au départ. Au premier démarrage, le service `migrations` affiche une erreur sur `__EFMigrationsHistory` : c'est normal, il cherche cette table avant de la créer.
+
+### Importer les données
+
+Les CSV ne sont pas versionnés. Depuis la racine du dépôt, les télécharger puis remplir la base :
+
+```
+git clone https://github.com/Aneeshers/tennis-sackmann-archive data/sackmann-archive
+git -C data/sackmann-archive checkout 8373358
+docker compose run --rm importer
+```
+
+L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 439 746 matchs ATP en simple, de 1968 à 2026 : 199 299 du circuit principal, et 240 447 de challengers et de qualifications (depuis 1978). Il ignore 114 lignes de la source : 110 avec un joueur inconnu et 4 où un joueur est inscrit contre lui-même.
+
+### Mettre à jour
+
+Après une mise à jour du code, reconstruire les images. Les nouvelles migrations s'appliquent avant le démarrage de l'API :
+
+```
+docker compose --profile import build
+docker compose up -d
+```
+
+### Développer
+
+Prérequis : SDK .NET 10 et Docker. Seule la base tourne alors dans Docker :
+
+```
+docker compose up -d db
 dotnet build
 dotnet test
 ```
@@ -26,24 +57,7 @@ dotnet ef database update --project src/TennisElo.Infrastructure --startup-proje
 dotnet run --project src/TennisElo.Api
 ```
 
-### Importer les données
-
-Les CSV ne sont pas versionnés. Depuis la racine du dépôt :
-
-```
-git clone https://github.com/Aneeshers/tennis-sackmann-archive data/sackmann-archive
-git -C data/sackmann-archive checkout 8373358
-```
-
-Une fois les tables créées, remplir la base :
-
-```
-dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp
-```
-
-L'import se lance à la main, pas à chaque démarrage de l'API. Il peut être relancé sans créer de doublon. Il charge 439 746 matchs ATP en simple, de 1968 à 2026 : 199 299 du circuit principal, et 240 447 de challengers et de qualifications (depuis 1978). Il ignore 114 lignes de la source : 110 avec un joueur inconnu et 4 où un joueur est inscrit contre lui-même.
-
-Après une mise à jour du code, relancer `dotnet ef database update` (voir plus haut) avant l'import, pour créer les nouvelles tables.
+L'import se lance aussi sans Docker : `dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp`.
 
 ### Les notes Elo
 
@@ -131,7 +145,7 @@ Le classement Elo n'est pas en direct : `latestTournamentDate` donne la date de 
 
 Sur une surface, `rating` est la moyenne de la note globale et de la note calculée avec les seuls matchs de cette surface, comme sur Tennis Abstract. Les deux notes et le nombre de matchs sur la surface sont dans `surfaceDetails`. Un joueur sans match sur la surface n'y figure pas.
 
-Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. En développement, la description OpenAPI est sur `/openapi/v1.json`.
+Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. La description OpenAPI est sur `/openapi/v1.json`.
 
 ## Structure
 
