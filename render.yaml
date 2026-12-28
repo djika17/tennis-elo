@@ -1,0 +1,20 @@
+# Hosting on Render: https://render.com/docs/blueprint-spec
+# The database is hosted by Neon, and its migrations are applied by hand (see the README).
+services:
+  - type: web
+    name: tennis-elo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+      # Render receives HTTPS and calls the API in HTTP: trust its headers to know the public address.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      # Typed in the Render dashboard, never written here.
+      - key: ConnectionStrings__TennisElo
+        sync: false

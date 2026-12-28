@@ -6,7 +6,7 @@ namespace TennisElo.Api.IntegrationTests;
 /// <summary>Needs no container: describing the API does not read the database.</summary>
 public sealed class OpenApiTests : IAsyncDisposable
 {
-    private readonly ApiFactory _factory = new("Host=unused");
+    private readonly ApiFactory _factory = new("Host=127.0.0.1;Port=1");
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
@@ -28,6 +28,16 @@ public sealed class OpenApiTests : IAsyncDisposable
                 "/tournaments/{id}"
             ],
             document.GetProperty("paths").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Description_CitesTheDataSourceAndItsLicence()
+    {
+        var document = await _factory.CreateClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+
+        var description = document.GetProperty("info").GetProperty("description").GetString();
+        Assert.Contains("Jeff Sackmann", description);
+        Assert.Contains("CC BY-NC-SA 4.0", description);
     }
 
     [Fact]

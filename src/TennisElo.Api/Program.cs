@@ -4,6 +4,7 @@ using Serilog;
 using Serilog.Formatting.Compact;
 using TennisElo.Api.EloRanking;
 using TennisElo.Api.HeadToHead;
+using TennisElo.Api.Hosting;
 using TennisElo.Api.Matches;
 using TennisElo.Api.Players;
 using TennisElo.Api.PlayerStats;
@@ -38,7 +39,20 @@ builder.Services.AddScoped<HeadToHeadService>();
 builder.Services.AddScoped<PlayerStatsService>();
 builder.Services.AddScoped<EloRankingService>();
 
-builder.Services.AddOpenApi();
+builder.Services.AddHostedService<DatabaseWarmup>();
+// No database check: the host calls /health all the time, which would keep the online database awake.
+builder.Services.AddHealthChecks();
+
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Title = "TennisElo";
+    document.Info.Description =
+        "ATP singles statistics and Elo ratings, from 1968 to June 2026: the data is not live. " +
+        "Match data by [Jeff Sackmann / Tennis Abstract](https://github.com/JeffSackmann), licensed under " +
+        "[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). " +
+        "Elo method inspired by [Tennis Abstract](https://www.tennisabstract.com/).";
+    return Task.CompletedTask;
+}));
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -50,7 +64,7 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 var app = builder.Build();
 
 // One line per request, with its status and duration. First, to see the final status of failed requests.
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(options => options.GetLevel = RequestLogLevel.Get);
 
 // Both return ProblemDetails: the first for unhandled exceptions, the second for empty error responses.
 app.UseExceptionHandler();
@@ -61,6 +75,9 @@ app.UseHttpsRedirection();
 // In every environment: the API is public and read-only, so its description is too.
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "TennisElo"));
+
+app.MapHealthChecks("/health");
+app.MapGet("/", () => TypedResults.Redirect("/swagger")).ExcludeFromDescription();
 
 app.MapPlayerEndpoints();
 app.MapTournamentEndpoints();
