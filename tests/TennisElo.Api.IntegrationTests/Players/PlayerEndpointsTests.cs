@@ -76,7 +76,18 @@ public class PlayerEndpointsTests(PostgreSqlFixture database) : ApiTestBase(data
     }
 
     [Theory]
+    [InlineData(100, HttpStatusCode.OK)]
+    [InlineData(101, HttpStatusCode.BadRequest)]
+    public async Task GetPlayers_Search_HasAMaximumLength(int length, HttpStatusCode expectedStatus)
+    {
+        var response = await Client.GetAsync($"/players?search={new string('a', length)}");
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData("page=0")]
+    [InlineData("page=1000001")]
     [InlineData("pageSize=0")]
     [InlineData("pageSize=101")]
     [InlineData("page=abc")]

@@ -16,11 +16,13 @@ public abstract class ApiTestBase(PostgreSqlFixture database) : IAsyncLifetime
 
     private readonly ApiFactory _factory = new(database.ConnectionString);
 
+    protected PostgreSqlFixture Database { get; } = database;
+
     protected HttpClient Client { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
-        await database.ClearAsync();
+        await Database.ClearAsync();
         Client = _factory.CreateClient();
     }
 
@@ -28,7 +30,7 @@ public abstract class ApiTestBase(PostgreSqlFixture database) : IAsyncLifetime
 
     protected async Task SaveAsync(params object[] entities)
     {
-        await using var context = database.CreateContext();
+        await using var context = Database.CreateContext();
         context.AddRange(entities);
         await context.SaveChangesAsync();
     }

@@ -45,6 +45,32 @@ public class TournamentEndpointsTests(PostgreSqlFixture database) : ApiTestBase(
         Assert.Equal(expectedIds.Length, result.TotalCount);
     }
 
+    [Fact]
+    public async Task GetTournaments_Pages_ContainEachTournamentOnce()
+    {
+        // Same date and name on purpose: only the id can make the order stable.
+        await SaveAsync([.. Enumerable.Range(1, 5).Select(n => CreateTournament($"2020-{n}", "Same", 2020, new DateOnly(2020, 1, 6)))]);
+
+        var pages = new List<PagedResponse<TournamentResponse>>();
+        for (var page = 1; page <= 3; page++)
+        {
+            pages.Add(await GetAsync<PagedResponse<TournamentResponse>>($"/tournaments?page={page}&pageSize=2"));
+        }
+
+        Assert.Equal(["2020-1", "2020-2", "2020-3", "2020-4", "2020-5"], pages.SelectMany(p => p.Items).Select(t => t.Id));
+        Assert.All(pages, p => Assert.Equal(5, p.TotalCount));
+    }
+
+    [Theory]
+    [InlineData(100, HttpStatusCode.OK)]
+    [InlineData(101, HttpStatusCode.BadRequest)]
+    public async Task GetTournaments_Search_HasAMaximumLength(int length, HttpStatusCode expectedStatus)
+    {
+        var response = await Client.GetAsync($"/tournaments?search={new string('a', length)}");
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("pageSize=101")]
     [InlineData("season=abc")]

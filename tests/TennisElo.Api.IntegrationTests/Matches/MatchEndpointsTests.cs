@@ -79,6 +79,44 @@ public class MatchEndpointsTests(PostgreSqlFixture database) : ApiTestBase(datab
         Assert.Equal(expectedCount, result.Items.Count);
     }
 
+    [Fact]
+    public async Task GetMatches_Pages_ContainEachMatchOnce()
+    {
+        // Same date and match numbers on purpose: the tournament id must also be part of the order.
+        var date = new DateOnly(2020, 1, 6);
+        await SaveAsync(
+            new Player { Id = 1 },
+            new Player { Id = 2 },
+            new Tournament { Id = "2020-1", Name = "Same", Season = 2020, Level = TournamentLevel.Tour, StartDate = date },
+            new Tournament { Id = "2020-2", Name = "Same", Season = 2020, Level = TournamentLevel.Tour, StartDate = date },
+            CreateMatch("2020-1", 1, Round.SemiFinal, winnerId: 1, loserId: 2),
+            CreateMatch("2020-2", 1, Round.SemiFinal, winnerId: 1, loserId: 2),
+            CreateMatch("2020-1", 2, Round.Final, winnerId: 1, loserId: 2),
+            CreateMatch("2020-2", 2, Round.Final, winnerId: 1, loserId: 2));
+
+        var pages = new List<PagedResponse<MatchResponse>>();
+        for (var page = 1; page <= 2; page++)
+        {
+            pages.Add(await GetAsync<PagedResponse<MatchResponse>>($"/matches?page={page}&pageSize=3"));
+        }
+
+        Assert.Equal([3, 1], pages.Select(p => p.Items.Count));
+        Assert.Equal(
+            [("2020-1", Round.Final), ("2020-1", Round.SemiFinal), ("2020-2", Round.Final), ("2020-2", Round.SemiFinal)],
+            pages.SelectMany(p => p.Items).Select(m => (m.Tournament.Id, m.Round)));
+        Assert.All(pages, p => Assert.Equal(4, p.TotalCount));
+    }
+
+    [Theory]
+    [InlineData(50, HttpStatusCode.OK)]
+    [InlineData(51, HttpStatusCode.BadRequest)]
+    public async Task GetMatches_TournamentId_HasAMaximumLength(int length, HttpStatusCode expectedStatus)
+    {
+        var response = await Client.GetAsync($"/matches?tournamentId={new string('a', length)}");
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("surface=Ice")]
     [InlineData("surface=99")]

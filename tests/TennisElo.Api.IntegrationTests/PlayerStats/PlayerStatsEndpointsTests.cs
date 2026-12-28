@@ -92,6 +92,10 @@ public class PlayerStatsEndpointsTests(PostgreSqlFixture database) : ApiTestBase
     public Task GetStats_MissingPlayer_ReturnsNotFound() =>
         AssertProblemAsync("/players/1/stats", HttpStatusCode.NotFound);
 
+    [Fact]
+    public Task GetStats_InvalidParameter_ReturnsBadRequest() =>
+        AssertProblemAsync("/players/1/stats?includeChallengers=maybe", HttpStatusCode.BadRequest);
+
     private Task SaveSampleAsync() => SaveAsync(
         new Player { Id = 1, FirstName = "Alex", LastName = "Martin" },
         new Player { Id = 2, FirstName = "Adam", LastName = "Novak" },
