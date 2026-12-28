@@ -1,3 +1,7 @@
+# Values come from .env, see .env.example.
+x-database-access: &database-access
+  ConnectionStrings__TennisElo: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+
 services:
   db:
     image: postgres:17
@@ -16,6 +20,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Creates or updates the tables, then stops.
+  migrations:
+    build:
+      context: .
+      target: migrations
+    environment: *database-access
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    environment: *database-access
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+  # Not started by "up". Run it with: docker compose run --rm importer
+  importer:
+    build:
+      context: .
+      target: importer
+    profiles: [import]
+    command: ["/data"]
+    environment: *database-access
+    volumes:
+      - ./data/sackmann-archive/atp:/data:ro
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
 
 volumes:
   tennis-elo-data:

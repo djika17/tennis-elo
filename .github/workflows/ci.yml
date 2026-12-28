@@ -25,3 +25,19 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build --configuration Release
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build images
+        run: |
+          cp .env.example .env
+          docker compose --profile import build
+
+      - name: Start the API on an empty database
+        run: |
+          docker compose up -d
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/players
