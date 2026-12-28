@@ -17,7 +17,7 @@ cp .env.example .env        # puis choisir un mot de passe
 docker compose up -d        # base, tables, puis API
 ```
 
-L'API répond sur <http://localhost:8080/players>. La base est vide au départ. Au premier démarrage, le service `migrations` affiche une erreur sur `__EFMigrationsHistory` : c'est normal, il cherche cette table avant de la créer.
+L'API s'essaie dans le navigateur sur <http://localhost:8080/swagger>. La base est vide au départ. Au premier démarrage, le service `migrations` affiche une erreur sur `__EFMigrationsHistory` : c'est normal, il cherche cette table avant de la créer.
 
 ### Importer les données
 
@@ -62,6 +62,8 @@ dotnet run --project src/TennisElo.Api
 L'import se lance aussi sans Docker : `dotnet run --project src/TennisElo.Importer -- data/sackmann-archive/atp`.
 
 ## Utiliser l'API
+
+La page `/swagger` liste les endpoints et permet de les essayer.
 
 | Endpoint | Résultat |
 | --- | --- |
@@ -136,6 +138,8 @@ Une flèche signifie « dépend de ». `Core` ne dépend de rien : les règles m
 - **Recalcul complet de l'Elo à chaque import.** Une note dépend de tous les matchs précédents, donc corriger un ancien match change les suivantes. Tout recalculer prend quelques secondes et évite de gérer des mises à jour partielles.
 - **Tests d'intégration sur un vrai PostgreSQL, avec Testcontainers.** La base en mémoire d'EF Core ne vérifie ni les index uniques ni les clés étrangères. En contrepartie, il faut Docker pour lancer les tests.
 - **Migrations dans un service séparé.** Avec Docker Compose, elles s'appliquent avant le démarrage de l'API. Si l'API s'en chargeait, chaque instance essaierait de modifier le schéma.
+- **Serilog pour les logs.** Chaque requête donne une ligne avec son adresse, son statut et sa durée. Hors développement, les logs sont en JSON, pour être filtrés par champ plutôt que cherchés dans du texte.
+- **Swagger UI, avec l'OpenAPI intégré à .NET.** .NET génère la description des endpoints, mais ne fournit pas de page pour les essayer. Seule cette page vient d'un paquet externe.
 
 ## Les notes Elo
 

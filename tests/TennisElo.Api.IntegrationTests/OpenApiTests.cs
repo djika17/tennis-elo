@@ -29,4 +29,13 @@ public sealed class OpenApiTests : IAsyncDisposable
             ],
             document.GetProperty("paths").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public async Task SwaggerUi_OutsideDevelopment_ReadsTheDescription()
+    {
+        var client = _factory.CreateClient();
+
+        Assert.Contains("swagger-ui", await client.GetStringAsync("/swagger/index.html"));
+        Assert.Contains("/openapi/v1.json", await client.GetStringAsync("/swagger/index.js"));
+    }
 }
