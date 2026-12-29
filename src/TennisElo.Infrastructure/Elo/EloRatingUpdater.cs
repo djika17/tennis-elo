@@ -5,7 +5,7 @@ using TennisElo.Infrastructure.Persistence;
 namespace TennisElo.Infrastructure.Elo;
 
 /// <summary>
-/// Computes all ratings, overall and by surface, again from the stored matches. Updating only
+/// Computes all ratings, overall and by surface, and their history again from the stored matches. Updating only
 /// the new matches would be wrong as soon as an old match is corrected, because every later rating depends on it.
 /// </summary>
 public class EloRatingUpdater(TennisEloDbContext context)
@@ -19,7 +19,11 @@ public class EloRatingUpdater(TennisEloDbContext context)
             .Include(m => m.Tournament)
             .ToListAsync(cancellationToken);
 
-        var ratings = EloRatingEngine.Compute(matches)
+        var overall = EloRatingEngine.Compute(matches);
+        var bySurface = EloRatingEngine.RatedSurfaces
+            .ToDictionary(surface => surface, surface => EloRatingEngine.ComputeForSurface(matches, surface));
+
+        var ratings = overall.Ratings
             .Select(r => new PlayerRating
             {
                 PlayerId = r.PlayerId,
@@ -31,12 +35,12 @@ public class EloRatingUpdater(TennisEloDbContext context)
             })
             .ToList();
 
-        var surfaceRatings = EloRatingEngine.RatedSurfaces
-            .SelectMany(surface => EloRatingEngine.ComputeForSurface(matches, surface)
+        var surfaceRatings = bySurface
+            .SelectMany(result => result.Value.Ratings
                 .Select(r => new PlayerSurfaceRating
                 {
                     PlayerId = r.PlayerId,
-                    Surface = surface,
+                    Surface = result.Key,
                     Rating = r.Rating,
                     MatchesPlayed = r.MatchesPlayed,
                     LastTournamentDate = r.LastTournamentDate,
@@ -45,13 +49,36 @@ public class EloRatingUpdater(TennisEloDbContext context)
                 }))
             .ToList();
 
+        // A tournament has a single surface, so a player and a tournament are found in one surface history at most.
+        var surfaceHistory = bySurface.Values
+            .SelectMany(result => result.History)
+            .ToDictionary(e => e.Key, e => e.Value);
+
+        var history = overall.History
+            .Select(e =>
+            {
+                var onSurface = surfaceHistory.GetValueOrDefault(e.Key);
+                return new PlayerRatingHistoryEntry
+                {
+                    PlayerId = e.Key.PlayerId,
+                    TournamentId = e.Key.TournamentId,
+                    Rating = e.Value.Rating,
+                    MatchesPlayed = e.Value.MatchesPlayed,
+                    SurfaceRating = onSurface?.Rating,
+                    SurfaceMatchesPlayed = onSurface?.MatchesPlayed
+                };
+            })
+            .ToList();
+
         // A single transaction: the API sees the old ratings or the new ones, never an empty table
         // or overall and surface ratings that do not match.
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.PlayerRatings.ExecuteDeleteAsync(cancellationToken);
         await context.PlayerSurfaceRatings.ExecuteDeleteAsync(cancellationToken);
+        await context.PlayerRatingHistory.ExecuteDeleteAsync(cancellationToken);
         context.PlayerRatings.AddRange(ratings);
         context.PlayerSurfaceRatings.AddRange(surfaceRatings);
+        context.PlayerRatingHistory.AddRange(history);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         context.ChangeTracker.Clear();

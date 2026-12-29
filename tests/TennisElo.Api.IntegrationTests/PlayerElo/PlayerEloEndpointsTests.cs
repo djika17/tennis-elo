@@ -56,6 +56,92 @@ public class PlayerEloEndpointsTests(PostgreSqlFixture database) : ApiTestBase(d
         await AssertProblemAsync("/players/999/elo", HttpStatusCode.NotFound);
     }
 
+    [Theory]
+    [InlineData("", new[] { "2024-B", "2024-A", "2025-C" })]
+    [InlineData("?surface=Grass", new[] { "2024-A" })]
+    [InlineData("?surface=Hard", new string[0])]
+    public async Task GetHistory_ReturnsTournamentsOfThePlayerFromTheOldest(string query, string[] expectedIds)
+    {
+        await SaveAsync(
+            new Player { Id = 1, LastName = "Martin" },
+            new Player { Id = 2 },
+            // Same day: the number of matches played gives the order.
+            CreateTournament("2024-A", new DateOnly(2024, 6, 10), Surface.Grass),
+            CreateTournament("2024-B", new DateOnly(2024, 6, 10), Surface.Clay),
+            CreateTournament("2025-C", new DateOnly(2025, 2, 3), Surface.Carpet),
+            CreateHistoryEntry(1, "2025-C", 1320, 9, null, null),
+            CreateHistoryEntry(1, "2024-A", 1290, 7, 1250, 2),
+            CreateHistoryEntry(1, "2024-B", 1300, 5, 1280, 3),
+            CreateHistoryEntry(2, "2024-A", 1100, 1, 1100, 1));
+
+        var history = await GetAsync<PlayerEloHistoryResponse>($"/players/1/elo/history{query}");
+
+        Assert.Equal("Martin", history.LastName);
+        Assert.Equal(expectedIds, history.Points.Select(p => p.TournamentId));
+    }
+
+    [Fact]
+    public async Task GetHistory_ReturnsBothRatings()
+    {
+        await SaveAsync(
+            new Player { Id = 1 },
+            CreateTournament("2024-A", new DateOnly(2024, 6, 10), Surface.Grass),
+            CreateTournament("2025-C", new DateOnly(2025, 2, 3), null),
+            CreateHistoryEntry(1, "2024-A", 1290.26, 7, 1250.74, 2),
+            CreateHistoryEntry(1, "2025-C", 1320, 9, null, null));
+
+        var history = await GetAsync<PlayerEloHistoryResponse>("/players/1/elo/history");
+
+        Assert.Equal(
+            [
+                new EloHistoryPointResponse("2024-A", "Open 2024-A", new DateOnly(2024, 6, 10), Surface.Grass, 1290.3, 7, 1250.7, 2),
+                new EloHistoryPointResponse("2025-C", "Open 2025-C", new DateOnly(2025, 2, 3), null, 1320, 9, null, null)
+            ],
+            history.Points);
+    }
+
+    [Fact]
+    public async Task GetHistory_PlayerWithoutCountedMatch_IsEmpty()
+    {
+        await SaveAsync(new Player { Id = 1 });
+
+        Assert.Empty((await GetAsync<PlayerEloHistoryResponse>("/players/1/elo/history")).Points);
+    }
+
+    [Theory]
+    [InlineData("/players/999/elo/history", HttpStatusCode.NotFound)]
+    [InlineData("/players/1/elo/history?surface=Carpet", HttpStatusCode.BadRequest)]
+    public async Task GetHistory_InvalidRequest_ReturnsProblem(string url, HttpStatusCode expectedStatus)
+    {
+        await AssertProblemAsync(url, expectedStatus);
+    }
+
+    private static Tournament CreateTournament(string id, DateOnly startDate, Surface? surface) => new()
+    {
+        Id = id,
+        Name = $"Open {id}",
+        Season = startDate.Year,
+        Level = TournamentLevel.Tour,
+        StartDate = startDate,
+        Surface = surface
+    };
+
+    private static PlayerRatingHistoryEntry CreateHistoryEntry(
+        int playerId,
+        string tournamentId,
+        double rating,
+        int matchesPlayed,
+        double? surfaceRating,
+        int? surfaceMatchesPlayed) => new()
+    {
+        PlayerId = playerId,
+        TournamentId = tournamentId,
+        Rating = rating,
+        MatchesPlayed = matchesPlayed,
+        SurfaceRating = surfaceRating,
+        SurfaceMatchesPlayed = surfaceMatchesPlayed
+    };
+
     private static PlayerRating CreateRating(int playerId, double rating, double peak, DateOnly peakDate) => new()
     {
         PlayerId = playerId,

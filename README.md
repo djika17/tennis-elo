@@ -92,6 +92,8 @@ La page `/swagger` liste les endpoints et permet de les essayer.
 | `GET /players/103819/stats` | Victoires, défaites et taux de victoire (de 0 à 1), au total, par surface et par saison |
 | `GET /players/103819/stats?includeChallengers=true` | Les mêmes, avec les challengers et les qualifications |
 | `GET /players/103819/elo` | Notes Elo et sommets de carrière, au global et par surface |
+| `GET /players/103819/elo/history` | Notes Elo après chaque tournoi, du plus ancien au plus récent |
+| `GET /players/103819/elo/history?surface=Grass` | Les mêmes, pour les tournois d'une surface : `Hard`, `Clay` ou `Grass` |
 | `GET /players/103819/head-to-head/104745` | Face-à-face entre deux joueurs, au total et par surface |
 | `GET /rankings/elo` | Classement Elo global des joueurs actifs |
 | `GET /rankings/elo?includeInactive=true` | Le même, avec tous les joueurs depuis 1968 |
@@ -113,7 +115,9 @@ Sur une surface, `rating` est la moyenne de la note globale et de la note calcul
 
 Dans `/players/{id}/elo`, `peak` donne la meilleure note en carrière et la date de début du tournoi où elle a été atteinte. Il vaut `null` si le joueur a 20 matchs comptés ou moins. Les notes par surface y sont celles calculées avec les seuls matchs de la surface, sans moyenne avec la note globale.
 
-Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. La description OpenAPI est sur `/openapi/v1.json`.
+`/players/{id}/elo/history` renvoie toute la carrière en une fois, sans pagination, pour tracer une courbe : 575 tournois au maximum. Le sommet donné par `/players/{id}/elo` peut dépasser un peu tous les points, car il est relevé après chaque match, et l'historique à la fin de chaque tournoi.
+
+Les autres listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. La description OpenAPI est sur `/openapi/v1.json`.
 
 ## Architecture
 
@@ -166,7 +170,7 @@ Une flèche signifie « dépend de ». `Core` ne dépend de rien : les règles m
 
 ## Les notes Elo
 
-À la fin de chaque import, toutes les notes Elo sont recalculées à partir des matchs, puis remplacées en une seule transaction dans deux tables, `PlayerRatings` et `PlayerSurfaceRatings`. Ces tables ne se modifient jamais à la main.
+À la fin de chaque import, toutes les notes Elo sont recalculées à partir des matchs, puis remplacées en une seule transaction dans trois tables, `PlayerRatings`, `PlayerSurfaceRatings` et `PlayerRatingHistory`. Ces tables ne se modifient jamais à la main.
 
 `PlayerRatings` contient la note globale, avec une ligne par joueur ayant au moins un match compté :
 
@@ -185,9 +189,19 @@ Une flèche signifie « dépend de ». `Core` ne dépend de rien : les règles m
 | --- | --- |
 | `Surface` | `Hard`, `Clay` ou `Grass` (forme la clé primaire avec `PlayerId`) |
 
+`PlayerRatingHistory` contient les notes à la fin de chaque tournoi, avec une ligne par joueur et par tournoi ayant au moins un match compté (448 397 lignes). Un tournoi n'a qu'une surface, donc les deux notes tiennent sur la même ligne :
+
+| Colonne | Contenu |
+| --- | --- |
+| `PlayerId`, `TournamentId` | Joueur et tournoi (clé primaire à eux deux, et clés étrangères) |
+| `Rating`, `MatchesPlayed` | Note globale et nombre de matchs comptés depuis le début de la carrière |
+| `SurfaceRating`, `SurfaceMatchesPlayed` | Les mêmes sur la surface du tournoi ; vides sur moquette ou si la surface est inconnue |
+
+L'historique est par tournoi et non par match, car la source ne donne que la date de début du tournoi.
+
 La moquette n'a pas de note propre, car le circuit ne l'utilise plus (dernier match des données en février 2017). Ses matchs et ceux dont la surface est inconnue comptent seulement dans la note globale.
 
-Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé, sauf le sommet de carrière.
+Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas.
 
 ### Le sommet de carrière
 

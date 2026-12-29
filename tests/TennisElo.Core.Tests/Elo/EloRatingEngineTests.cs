@@ -16,7 +16,10 @@ public class EloRatingEngineTests
     [Fact]
     public void Compute_NoMatch_ReturnsNothing()
     {
-        Assert.Empty(EloRatingEngine.Compute([]));
+        var result = EloRatingEngine.Compute([]);
+
+        Assert.Empty(result.Ratings);
+        Assert.Empty(result.History);
     }
 
     [Fact]
@@ -128,8 +131,8 @@ public class EloRatingEngineTests
             CreateMatch(unknown, 1, Round.Final, Carol, Bob)
         ];
 
-        var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).ToDictionary(r => r.PlayerId);
-        var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).ToDictionary(r => r.PlayerId);
+        var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).Ratings.ToDictionary(r => r.PlayerId);
+        var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).Ratings.ToDictionary(r => r.PlayerId);
 
         // Each surface starts again from 1200: one win on clay, one loss on grass.
         Assert.Equal(new EloRating(Alice, clay[Alice].Rating, 1, Rome.StartDate, null), clay[Alice]);
@@ -142,7 +145,7 @@ public class EloRatingEngineTests
     [Fact]
     public void ComputeForSurface_PlayerWithoutMatchOnSurface_HasNoRating()
     {
-        Assert.Empty(EloRatingEngine.ComputeForSurface([CreateMatch(Rome, 1, Round.Final, Alice, Bob)], Surface.Hard));
+        Assert.Empty(EloRatingEngine.ComputeForSurface([CreateMatch(Rome, 1, Round.Final, Alice, Bob)], Surface.Hard).Ratings);
     }
 
     [Fact]
@@ -202,12 +205,45 @@ public class EloRatingEngineTests
     {
         Match[] matches = [.. CreateWins(Rome, 21, Alice, Bob), .. CreateWins(Halle, 20, Alice, Bob)];
 
-        var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).Single(r => r.PlayerId == Alice);
-        var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).Single(r => r.PlayerId == Alice);
+        var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).Ratings.Single(r => r.PlayerId == Alice);
+        var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).Ratings.Single(r => r.PlayerId == Alice);
 
         Assert.Equal(new EloPeak(clay.Rating, Rome.StartDate), clay.Peak);
         Assert.Null(grass.Peak);
         Assert.Equal(Halle.StartDate, Compute(matches)[Alice].Peak!.TournamentDate);
+    }
+
+    [Fact]
+    public void Compute_History_KeepsTheRatingAtTheEndOfEachTournament()
+    {
+        Match[] rome =
+        [
+            CreateMatch(Rome, 1, Round.SemiFinal, Alice, Bob),
+            CreateMatch(Rome, 2, Round.Final, Carol, Alice)
+        ];
+        var afterRome = Compute(rome);
+
+        var result = EloRatingEngine.Compute([.. rome, CreateMatch(Halle, 1, Round.Final, Alice, Bob)]);
+
+        // Two matches in Rome for Alice, but one point: the rating after the final she lost.
+        Assert.Equal(
+            [(Alice, Rome.Id), (Alice, Halle.Id), (Bob, Rome.Id), (Bob, Halle.Id), (Carol, Rome.Id)],
+            result.History.Keys.OrderBy(k => k.PlayerId).ThenBy(k => k.TournamentId, StringComparer.Ordinal));
+        Assert.Equal(afterRome[Alice], result.History[(Alice, Rome.Id)]);
+        Assert.Equal(2, result.History[(Alice, Rome.Id)].MatchesPlayed);
+        Assert.Equal(result.Ratings.Single(r => r.PlayerId == Alice), result.History[(Alice, Halle.Id)]);
+    }
+
+    [Fact]
+    public void Compute_TournamentWithoutCountedMatch_IsNotInTheHistory()
+    {
+        var result = EloRatingEngine.Compute(
+        [
+            CreateMatch(Rome, 1, Round.Final, Alice, Bob),
+            CreateMatch(Halle, 1, Round.Final, Alice, Bob, MatchOutcome.Walkover)
+        ]);
+
+        Assert.All(result.History.Keys, k => Assert.Equal(Rome.Id, k.TournamentId));
     }
 
     [Fact]
@@ -228,7 +264,7 @@ public class EloRatingEngineTests
     }
 
     private static Dictionary<int, EloRating> Compute(params Match[] matches) =>
-        EloRatingEngine.Compute(matches).OrderBy(r => r.PlayerId).ToDictionary(r => r.PlayerId);
+        EloRatingEngine.Compute(matches).Ratings.OrderBy(r => r.PlayerId).ToDictionary(r => r.PlayerId);
 
     private static Match[] CreateWins(Tournament tournament, int count, int winnerId, int loserId) =>
         [.. Enumerable.Range(1, count).Select(number => CreateMatch(tournament, number, Round.RoundRobin, winnerId, loserId))];

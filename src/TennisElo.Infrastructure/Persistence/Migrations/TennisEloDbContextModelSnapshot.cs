@@ -47,6 +47,33 @@ namespace TennisElo.Infrastructure.Persistence.Migrations
                     b.ToTable("PlayerRatings");
                 });
 
+            modelBuilder.Entity("TennisElo.Core.Elo.PlayerRatingHistoryEntry", b =>
+                {
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TournamentId")
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("MatchesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Rating")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("SurfaceMatchesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("SurfaceRating")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("PlayerId", "TournamentId");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("PlayerRatingHistory");
+                });
+
             modelBuilder.Entity("TennisElo.Core.Elo.PlayerSurfaceRating", b =>
                 {
                     b.Property<int>("PlayerId")
@@ -218,6 +245,25 @@ namespace TennisElo.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("TennisElo.Core.Elo.PlayerRatingHistoryEntry", b =>
+                {
+                    b.HasOne("TennisElo.Core.Players.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TennisElo.Core.Tournaments.Tournament", "Tournament")
+                        .WithMany()
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Tournament");
                 });
 
             modelBuilder.Entity("TennisElo.Core.Elo.PlayerSurfaceRating", b =>

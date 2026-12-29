@@ -92,6 +92,31 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
     }
 
     [Fact]
+    public async Task UpdateAsync_StoresBothRatingsAfterEachTournament()
+    {
+        await SaveTournamentAsync("2025-500", Surface.Grass, winnerId: 1, loserId: 2);
+        await SaveTournamentAsync("2025-600", Surface.Carpet, winnerId: 1, loserId: 2);
+        await SaveTournamentAsync("2025-700", null, winnerId: 1, loserId: 2);
+
+        await UpdateAsync();
+        // A second run replaces the history instead of adding to it.
+        await UpdateAsync();
+
+        await using var context = database.CreateContext();
+        var history = await context.PlayerRatingHistory.Where(e => e.PlayerId == 1).OrderBy(e => e.MatchesPlayed).ToListAsync();
+        // Each surface starts from 1200, and carpet or an unknown surface has no rating of its own.
+        Assert.Equal(
+            [
+                ("2025-416", 1, 1265.7, 1),
+                ("2025-500", 2, 1265.7, 1),
+                ("2025-600", 3, null, null),
+                ("2025-700", 4, (double?)null, (int?)null)
+            ],
+            history.Select(e => (e.TournamentId, e.MatchesPlayed, OneDecimal(e.SurfaceRating), e.SurfaceMatchesPlayed)));
+        Assert.Equal((await GetRatingsAsync())[0].Rating, history[^1].Rating);
+    }
+
+    [Fact]
     public async Task UpdateAsync_RunTwice_ReturnsSameRatings()
     {
         await UpdateAsync();
@@ -126,6 +151,8 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
         Assert.Equal([2, 3], (await GetSurfaceRatingsAsync()).Select(r => r.PlayerId));
         Assert.Equal(1265.6632, ratings[0].Rating, 4);
     }
+
+    private static double? OneDecimal(double? rating) => rating is { } value ? Math.Round(value, 1) : null;
 
     private async Task<int> UpdateAsync()
     {
