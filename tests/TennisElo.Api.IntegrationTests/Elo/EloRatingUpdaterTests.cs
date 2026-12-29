@@ -70,6 +70,28 @@ public sealed class EloRatingUpdaterTests(PostgreSqlFixture database) : IAsyncLi
     }
 
     [Fact]
+    public async Task UpdateAsync_StoresPeaksOverallAndBySurface()
+    {
+        // 1 match on clay and 20 on grass: enough for an overall peak, but not for a surface peak.
+        for (var i = 1; i <= 20; i++)
+        {
+            await SaveTournamentAsync($"2025-6{i:00}", Surface.Grass, winnerId: 1, loserId: 2);
+        }
+
+        await UpdateAsync();
+
+        var rating = (await GetRatingsAsync())[0];
+        Assert.Equal((rating.Rating, StartDate.AddDays(30)), (rating.PeakRating, rating.PeakTournamentDate));
+        Assert.All(await GetSurfaceRatingsAsync(), r => Assert.Equal((null, null), (r.PeakRating, r.PeakTournamentDate)));
+
+        await SaveTournamentAsync("2025-700", Surface.Grass, winnerId: 1, loserId: 2);
+        await UpdateAsync();
+
+        var grass = (await GetSurfaceRatingsAsync()).Single(r => r.PlayerId == 1 && r.Surface == Surface.Grass);
+        Assert.Equal((grass.Rating, StartDate.AddDays(30)), (grass.PeakRating, grass.PeakTournamentDate));
+    }
+
+    [Fact]
     public async Task UpdateAsync_RunTwice_ReturnsSameRatings()
     {
         await UpdateAsync();

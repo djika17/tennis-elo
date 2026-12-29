@@ -6,6 +6,7 @@ using TennisElo.Api.EloRanking;
 using TennisElo.Api.HeadToHead;
 using TennisElo.Api.Hosting;
 using TennisElo.Api.Matches;
+using TennisElo.Api.PlayerElo;
 using TennisElo.Api.Players;
 using TennisElo.Api.PlayerStats;
 using TennisElo.Api.Tournaments;
@@ -37,6 +38,7 @@ builder.Services.AddScoped<TournamentService>();
 builder.Services.AddScoped<MatchService>();
 builder.Services.AddScoped<HeadToHeadService>();
 builder.Services.AddScoped<PlayerStatsService>();
+builder.Services.AddScoped<PlayerEloService>();
 builder.Services.AddScoped<EloRankingService>();
 
 builder.Services.AddHostedService<DatabaseWarmup>();
@@ -84,6 +86,7 @@ app.MapTournamentEndpoints();
 app.MapMatchEndpoints();
 app.MapHeadToHeadEndpoints();
 app.MapPlayerStatsEndpoints();
+app.MapPlayerEloEndpoints();
 app.MapEloRankingEndpoints();
 
 app.Run();

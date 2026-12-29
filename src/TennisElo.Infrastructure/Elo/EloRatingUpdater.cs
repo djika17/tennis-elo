@@ -25,7 +25,9 @@ public class EloRatingUpdater(TennisEloDbContext context)
                 PlayerId = r.PlayerId,
                 Rating = r.Rating,
                 MatchesPlayed = r.MatchesPlayed,
-                LastTournamentDate = r.LastTournamentDate
+                LastTournamentDate = r.LastTournamentDate,
+                PeakRating = r.Peak?.Rating,
+                PeakTournamentDate = r.Peak?.TournamentDate
             })
             .ToList();
 
@@ -37,7 +39,9 @@ public class EloRatingUpdater(TennisEloDbContext context)
                     Surface = surface,
                     Rating = r.Rating,
                     MatchesPlayed = r.MatchesPlayed,
-                    LastTournamentDate = r.LastTournamentDate
+                    LastTournamentDate = r.LastTournamentDate,
+                    PeakRating = r.Peak?.Rating,
+                    PeakTournamentDate = r.Peak?.TournamentDate
                 }))
             .ToList();
 

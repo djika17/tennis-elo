@@ -16,6 +16,10 @@ GET {{TennisElo.Api_HostAddress}}/players/103819/stats?includeChallengers=true
 
 ###
 
+GET {{TennisElo.Api_HostAddress}}/players/103819/elo
+
+###
+
 GET {{TennisElo.Api_HostAddress}}/players/103819/head-to-head/104745
 
 ###

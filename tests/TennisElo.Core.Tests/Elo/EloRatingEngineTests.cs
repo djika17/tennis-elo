@@ -132,7 +132,7 @@ public class EloRatingEngineTests
         var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).ToDictionary(r => r.PlayerId);
 
         // Each surface starts again from 1200: one win on clay, one loss on grass.
-        Assert.Equal(new EloRating(Alice, clay[Alice].Rating, 1, Rome.StartDate), clay[Alice]);
+        Assert.Equal(new EloRating(Alice, clay[Alice].Rating, 1, Rome.StartDate, null), clay[Alice]);
         Assert.Equal(1265.6632, clay[Alice].Rating, 4);
         Assert.Equal(1134.3368, grass[Alice].Rating, 4);
         Assert.False(clay.ContainsKey(Carol));
@@ -149,6 +149,65 @@ public class EloRatingEngineTests
     public void RatedSurfaces_LeaveOutCarpet()
     {
         Assert.Equal([Surface.Hard, Surface.Clay, Surface.Grass], EloRatingEngine.RatedSurfaces);
+    }
+
+    [Fact]
+    public void Compute_First20Matches_HaveNoPeak()
+    {
+        var ratings = Compute(CreateWins(Rome, 20, Alice, Bob));
+
+        Assert.Equal(20, ratings[Alice].MatchesPlayed);
+        Assert.Null(ratings[Alice].Peak);
+    }
+
+    [Fact]
+    public void Compute_21stMatch_SetsThePeakEvenBelowAnEarlierRating()
+    {
+        // Alice was higher after 20 wins, but only the rating after her first loss counts.
+        var ratings = Compute(
+        [
+            .. CreateWins(Rome, 20, Alice, Bob),
+            CreateMatch(Halle, 1, Round.Final, Bob, Alice)
+        ]);
+
+        Assert.Equal(new EloPeak(ratings[Alice].Rating, Halle.StartDate), ratings[Alice].Peak);
+    }
+
+    [Fact]
+    public void Compute_LossesAfterThePeak_KeepThePeak()
+    {
+        var wins = CreateWins(Rome, 25, Alice, Bob);
+        var atPeak = Compute(wins)[Alice];
+
+        var later = Compute([.. wins, CreateMatch(Halle, 1, Round.Final, Bob, Alice)])[Alice];
+
+        Assert.True(later.Rating < atPeak.Rating);
+        Assert.Equal(new EloPeak(atPeak.Rating, Rome.StartDate), later.Peak);
+    }
+
+    [Fact]
+    public void Compute_Walkover_DoesNotCountTowardsThePeak()
+    {
+        var ratings = Compute(
+        [
+            .. CreateWins(Rome, 20, Alice, Bob),
+            CreateMatch(Halle, 1, Round.Final, Alice, Bob, MatchOutcome.Walkover)
+        ]);
+
+        Assert.Null(ratings[Alice].Peak);
+    }
+
+    [Fact]
+    public void ComputeForSurface_PeakOnlyUsesMatchesOnTheSurface()
+    {
+        Match[] matches = [.. CreateWins(Rome, 21, Alice, Bob), .. CreateWins(Halle, 20, Alice, Bob)];
+
+        var clay = EloRatingEngine.ComputeForSurface(matches, Surface.Clay).Single(r => r.PlayerId == Alice);
+        var grass = EloRatingEngine.ComputeForSurface(matches, Surface.Grass).Single(r => r.PlayerId == Alice);
+
+        Assert.Equal(new EloPeak(clay.Rating, Rome.StartDate), clay.Peak);
+        Assert.Null(grass.Peak);
+        Assert.Equal(Halle.StartDate, Compute(matches)[Alice].Peak!.TournamentDate);
     }
 
     [Fact]
@@ -170,6 +229,9 @@ public class EloRatingEngineTests
 
     private static Dictionary<int, EloRating> Compute(params Match[] matches) =>
         EloRatingEngine.Compute(matches).OrderBy(r => r.PlayerId).ToDictionary(r => r.PlayerId);
+
+    private static Match[] CreateWins(Tournament tournament, int count, int winnerId, int loserId) =>
+        [.. Enumerable.Range(1, count).Select(number => CreateMatch(tournament, number, Round.RoundRobin, winnerId, loserId))];
 
     private static Tournament CreateTournament(string id, DateOnly startDate, Surface? surface) => new()
     {
