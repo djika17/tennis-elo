@@ -19,12 +19,13 @@ public static class EloRatingEngine
     public const int MatchesBeforePeak = 20;
 
     /// <summary>
-    /// Returns one overall rating per player with at least one counted match. The matches can be given in any
-    /// order, but their <see cref="Match.Tournament"/> must be loaded.
+    /// Returns the overall rating of every player with at least one counted match, and its history. The matches
+    /// can be given in any order, but their <see cref="Match.Tournament"/> must be loaded.
     /// </summary>
-    public static IReadOnlyCollection<EloRating> Compute(IEnumerable<Match> matches)
+    public static EloResult Compute(IEnumerable<Match> matches)
     {
         var ratings = new Dictionary<int, EloRating>();
+        var history = new Dictionary<(int, string), EloRating>();
 
         foreach (var match in InPlayingOrder(matches.Where(m => m.CountsForElo())))
         {
@@ -35,18 +36,19 @@ public static class EloRatingEngine
             var (winnerRating, loserRating) = EloCalculator.Update(
                 winner.Rating, winner.MatchesPlayed, loser.Rating, loser.MatchesPlayed);
 
-            ratings[winner.PlayerId] = AfterMatch(winner, winnerRating, date);
-            ratings[loser.PlayerId] = AfterMatch(loser, loserRating, date);
+            // Each match replaces the previous one of the same tournament: only the last one stays in the history.
+            ratings[winner.PlayerId] = history[(winner.PlayerId, match.TournamentId)] = AfterMatch(winner, winnerRating, date);
+            ratings[loser.PlayerId] = history[(loser.PlayerId, match.TournamentId)] = AfterMatch(loser, loserRating, date);
         }
 
-        return ratings.Values;
+        return new EloResult(ratings.Values, history);
     }
 
     /// <summary>
     /// Same computation as if the matches on the other surfaces, or on an unknown one, did not exist:
     /// every player starts from the initial rating on each surface.
     /// </summary>
-    public static IReadOnlyCollection<EloRating> ComputeForSurface(IEnumerable<Match> matches, Surface surface) =>
+    public static EloResult ComputeForSurface(IEnumerable<Match> matches, Surface surface) =>
         Compute(matches.Where(m => GetTournament(m).Surface == surface));
 
     private static EloRating AfterMatch(EloRating previous, double rating, DateOnly date)

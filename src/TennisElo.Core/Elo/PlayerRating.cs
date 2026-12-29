@@ -5,7 +5,7 @@ namespace TennisElo.Core.Elo;
 /// <summary>
 /// Stored overall Elo rating of a player: one row per player with at least one counted match.
 /// Derived from the matches and replaced after each import, so it must never be edited by hand.
-/// It only holds the latest rating and the peak, not the history.
+/// It only holds the latest rating and the peak: see <see cref="PlayerRatingHistoryEntry"/> for the history.
 /// </summary>
 public class PlayerRating
 {

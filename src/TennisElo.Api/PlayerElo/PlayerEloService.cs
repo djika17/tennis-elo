@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TennisElo.Core.Tournaments;
 using TennisElo.Infrastructure.Persistence;
 
 namespace TennisElo.Api.PlayerElo;
@@ -41,6 +42,48 @@ public class PlayerEloService(TennisEloDbContext context)
                         r.Surface,
                         ToResponse(r.Rating, r.MatchesPlayed, r.LastTournamentDate, r.PeakRating, r.PeakTournamentDate)))
             ]);
+    }
+
+    /// <summary>
+    /// Returns the ratings of a player after each tournament, or null if the player does not exist. Not paged:
+    /// a chart needs the whole career, and no player has more than a few hundred tournaments.
+    /// </summary>
+    public async Task<PlayerEloHistoryResponse?> GetHistoryAsync(
+        int playerId,
+        Surface? surface,
+        CancellationToken cancellationToken)
+    {
+        var player = await context.Players
+            .Where(p => p.Id == playerId)
+            .Select(p => new { p.FirstName, p.LastName })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (player is null)
+        {
+            return null;
+        }
+
+        var points = await context.PlayerRatingHistory
+            .Where(e => e.PlayerId == playerId && (surface == null || e.Tournament!.Surface == surface))
+            .Select(e => new EloHistoryPointResponse(
+                e.TournamentId,
+                e.Tournament!.Name,
+                e.Tournament.StartDate,
+                e.Tournament.Surface,
+                Math.Round(e.Rating, 1),
+                e.MatchesPlayed,
+                e.SurfaceRating == null ? null : Math.Round(e.SurfaceRating.Value, 1),
+                e.SurfaceMatchesPlayed))
+            .ToListAsync(cancellationToken);
+
+        return new PlayerEloHistoryResponse(
+            playerId,
+            player.FirstName,
+            player.LastName,
+            surface,
+            // Sorted here, by matches played: the only order that always follows the computation, even when two
+            // tournaments start on the same day.
+            [.. points.OrderBy(p => p.MatchesPlayed)]);
     }
 
     private static EloResponse ToResponse(
