@@ -91,6 +91,7 @@ La page `/swagger` liste les endpoints et permet de les essayer.
 | `GET /players/103819` | Un joueur |
 | `GET /players/103819/stats` | Victoires, défaites et taux de victoire (de 0 à 1), au total, par surface et par saison |
 | `GET /players/103819/stats?includeChallengers=true` | Les mêmes, avec les challengers et les qualifications |
+| `GET /players/103819/elo` | Notes Elo et sommets de carrière, au global et par surface |
 | `GET /players/103819/head-to-head/104745` | Face-à-face entre deux joueurs, au total et par surface |
 | `GET /rankings/elo` | Classement Elo global des joueurs actifs |
 | `GET /rankings/elo?includeInactive=true` | Le même, avec tous les joueurs depuis 1968 |
@@ -109,6 +110,8 @@ Le face-à-face et les statistiques ne comptent ni les forfaits avant match ni l
 Le classement Elo n'est pas en direct : `latestTournamentDate` donne la date de début du dernier tournoi pris en compte. Un joueur est actif s'il a joué dans les 52 semaines qui précèdent cette date, toutes surfaces confondues.
 
 Sur une surface, `rating` est la moyenne de la note globale et de la note calculée avec les seuls matchs de cette surface, comme sur Tennis Abstract. Les deux notes et le nombre de matchs sur la surface sont dans `surfaceDetails`. Un joueur sans match sur la surface n'y figure pas.
+
+Dans `/players/{id}/elo`, `peak` donne la meilleure note en carrière et la date de début du tournoi où elle a été atteinte. Il vaut `null` si le joueur a 20 matchs comptés ou moins. Les notes par surface y sont celles calculées avec les seuls matchs de la surface, sans moyenne avec la note globale.
 
 Les listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. La description OpenAPI est sur `/openapi/v1.json`.
 
@@ -173,6 +176,8 @@ Une flèche signifie « dépend de ». `Core` ne dépend de rien : les règles m
 | `Rating` | Note après son dernier match compté ; tout joueur commence à 1200 |
 | `MatchesPlayed` | Nombre de matchs comptés dans l'Elo |
 | `LastTournamentDate` | Début du tournoi de son dernier match compté |
+| `PeakRating` | Meilleure note en carrière ; vide jusqu'à 20 matchs comptés |
+| `PeakTournamentDate` | Début du tournoi où cette meilleure note a été atteinte pour la première fois |
 
 `PlayerSurfaceRatings` contient la note calculée avec les seuls matchs d'une surface, avec une ligne par joueur et par surface jouée. Elle a les mêmes colonnes, limitées à cette surface, plus :
 
@@ -182,7 +187,12 @@ Une flèche signifie « dépend de ». `Core` ne dépend de rien : les règles m
 
 La moquette n'a pas de note propre, car le circuit ne l'utilise plus (dernier match des données en février 2017). Ses matchs et ceux dont la surface est inconnue comptent seulement dans la note globale.
 
-Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé.
+Les forfaits, les matchs interrompus et les abandons trop précoces ne comptent pas. L'historique des notes n'est pas conservé, sauf le sommet de carrière.
+
+### Le sommet de carrière
+
+- **Les 20 premiers matchs ne comptent pas.** Au début, une seule victoire peut rapporter plus de 100 points : la note est encore une estimation grossière. Sans cette règle, 931 des 3 820 joueurs ayant plus de 20 matchs auraient leur sommet dans cette période.
+- **Sur une surface, le sommet est celui de la note calculée sur cette surface**, pas de la moyenne avec la note globale. Le sommet de cette moyenne peut tomber sur une autre surface : pour Rafael Nadal sur terre battue, ce serait pendant un tournoi sur dur.
 
 ### Pourquoi compter les challengers et les qualifications ?
 

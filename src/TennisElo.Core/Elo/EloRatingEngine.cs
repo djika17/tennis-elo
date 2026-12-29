@@ -13,6 +13,12 @@ public static class EloRatingEngine
     public static readonly IReadOnlyList<Surface> RatedSurfaces = [Surface.Hard, Surface.Clay, Surface.Grass];
 
     /// <summary>
+    /// The first matches do not count for the career peak: a single win can then bring more than 100 points,
+    /// so the rating is still a rough estimate.
+    /// </summary>
+    public const int MatchesBeforePeak = 20;
+
+    /// <summary>
     /// Returns one overall rating per player with at least one counted match. The matches can be given in any
     /// order, but their <see cref="Match.Tournament"/> must be loaded.
     /// </summary>
@@ -29,8 +35,8 @@ public static class EloRatingEngine
             var (winnerRating, loserRating) = EloCalculator.Update(
                 winner.Rating, winner.MatchesPlayed, loser.Rating, loser.MatchesPlayed);
 
-            ratings[winner.PlayerId] = new EloRating(winner.PlayerId, winnerRating, winner.MatchesPlayed + 1, date);
-            ratings[loser.PlayerId] = new EloRating(loser.PlayerId, loserRating, loser.MatchesPlayed + 1, date);
+            ratings[winner.PlayerId] = AfterMatch(winner, winnerRating, date);
+            ratings[loser.PlayerId] = AfterMatch(loser, loserRating, date);
         }
 
         return ratings.Values;
@@ -42,6 +48,20 @@ public static class EloRatingEngine
     /// </summary>
     public static IReadOnlyCollection<EloRating> ComputeForSurface(IEnumerable<Match> matches, Surface surface) =>
         Compute(matches.Where(m => GetTournament(m).Surface == surface));
+
+    private static EloRating AfterMatch(EloRating previous, double rating, DateOnly date)
+    {
+        var matchesPlayed = previous.MatchesPlayed + 1;
+        var peak = previous.Peak;
+
+        // Strictly higher: when the same rating is reached again, the first date is kept.
+        if (matchesPlayed > MatchesBeforePeak && (peak is null || rating > peak.Rating))
+        {
+            peak = new EloPeak(rating, date);
+        }
+
+        return new EloRating(previous.PlayerId, rating, matchesPlayed, date, peak);
+    }
 
     /// <summary>
     /// The source only gives the start date of the tournament, and its match numbers sometimes contradict
@@ -62,5 +82,5 @@ public static class EloRatingEngine
         ?? throw new ArgumentException($"The tournament of match {match.TournamentId}/{match.MatchNumber} is not loaded.");
 
     private static EloRating NewPlayer(int playerId, DateOnly date) =>
-        new(playerId, EloCalculator.InitialRating, 0, date);
+        new(playerId, EloCalculator.InitialRating, 0, date, null);
 }

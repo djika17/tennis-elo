@@ -33,6 +33,12 @@ namespace TennisElo.Infrastructure.Persistence.Migrations
                     b.Property<int>("MatchesPlayed")
                         .HasColumnType("integer");
 
+                    b.Property<double?>("PeakRating")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateOnly?>("PeakTournamentDate")
+                        .HasColumnType("date");
+
                     b.Property<double>("Rating")
                         .HasColumnType("double precision");
 
@@ -55,6 +61,12 @@ namespace TennisElo.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("MatchesPlayed")
                         .HasColumnType("integer");
+
+                    b.Property<double?>("PeakRating")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateOnly?>("PeakTournamentDate")
+                        .HasColumnType("date");
 
                     b.Property<double>("Rating")
                         .HasColumnType("double precision");
