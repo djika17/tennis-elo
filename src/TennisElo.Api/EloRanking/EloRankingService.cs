@@ -8,14 +8,8 @@ namespace TennisElo.Api.EloRanking;
 
 public class EloRankingService(TennisEloDbContext context)
 {
-    /// <summary>A player is active if they played during the last 52 weeks of data.</summary>
-    private const int ActiveDays = 52 * 7;
-
-    /// <summary>
-    /// Share of the surface rating in a surface ranking; the rest is the overall rating. Tennis Abstract
-    /// found that a 50/50 blend predicts matches best on every surface.
-    /// </summary>
-    private const double SurfaceWeight = 0.5;
+    /// <summary>Share of the surface rating in a surface ranking; the rest is the overall rating.</summary>
+    private const double SurfaceWeight = WinProbabilityModel.DefaultSurfaceWeight;
 
     public async Task<EloRankingResponse> GetRankingAsync(
         Surface? surface,
@@ -24,14 +18,13 @@ public class EloRankingService(TennisEloDbContext context)
         int pageSize,
         CancellationToken cancellationToken)
     {
-        // The data is not live: activity is measured from its latest tournament, not from today.
         var latestDate = await context.PlayerRatings
             .MaxAsync(r => (DateOnly?)r.LastTournamentDate, cancellationToken);
 
         IQueryable<PlayerRating> ratings = context.PlayerRatings;
         if (!includeInactive && latestDate is { } latest)
         {
-            var activeSince = latest.AddDays(-ActiveDays);
+            var activeSince = PlayerActivity.GetActiveSince(latest);
             ratings = ratings.Where(r => r.LastTournamentDate >= activeSince);
         }
 

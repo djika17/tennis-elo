@@ -25,6 +25,7 @@ public sealed class OpenApiTests : IAsyncDisposable
                 "/players/{id}/elo/history",
                 "/players/{id}/stats",
                 "/players/{playerId}/head-to-head/{opponentId}",
+                "/players/{playerId}/win-probability/{opponentId}",
                 "/rankings/elo",
                 "/tournaments",
                 "/tournaments/{id}"

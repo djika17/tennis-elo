@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using TennisElo.Importer;
 using TennisElo.Infrastructure.Elo;
 using TennisElo.Infrastructure.Import;
 using TennisElo.Infrastructure.Persistence;
@@ -8,6 +9,7 @@ using TennisElo.Infrastructure.Persistence;
 if (args.Length != 1)
 {
     Console.Error.WriteLine("Usage: TennisElo.Importer <directory containing the ATP CSV files>");
+    Console.Error.WriteLine("       TennisElo.Importer calibrate");
     return 1;
 }
 
@@ -25,6 +27,12 @@ if (connectionString is null)
 
 var options = new DbContextOptionsBuilder<TennisEloDbContext>().UseNpgsql(connectionString).Options;
 await using var context = new TennisEloDbContext(options);
+
+if (args[0] == "calibrate")
+{
+    await CalibrationReport.PrintAsync(context);
+    return 0;
+}
 
 try
 {

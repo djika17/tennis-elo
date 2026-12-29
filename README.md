@@ -95,6 +95,7 @@ La page `/swagger` liste les endpoints et permet de les essayer.
 | `GET /players/103819/elo/history` | Notes Elo après chaque tournoi, du plus ancien au plus récent |
 | `GET /players/103819/elo/history?surface=Grass` | Les mêmes, pour les tournois d'une surface : `Hard`, `Clay` ou `Grass` |
 | `GET /players/103819/head-to-head/104745` | Face-à-face entre deux joueurs, au total et par surface |
+| `GET /players/206173/win-probability/207989?surface=Clay&bestOf=5` | Probabilité de victoire entre deux joueurs ; surface facultative, 3 sets par défaut |
 | `GET /rankings/elo` | Classement Elo global des joueurs actifs |
 | `GET /rankings/elo?includeInactive=true` | Le même, avec tous les joueurs depuis 1968 |
 | `GET /rankings/elo?surface=Clay` | Classement sur une surface : `Hard`, `Clay` ou `Grass` |
@@ -116,6 +117,8 @@ Sur une surface, `rating` est la moyenne de la note globale et de la note calcul
 Dans `/players/{id}/elo`, `peak` donne la meilleure note en carrière et la date de début du tournoi où elle a été atteinte. Il vaut `null` si le joueur a 20 matchs comptés ou moins. Les notes par surface y sont celles calculées avec les seuls matchs de la surface, sans moyenne avec la note globale.
 
 `/players/{id}/elo/history` renvoie toute la carrière en une fois, sans pagination, pour tracer une courbe : 575 tournois au maximum. Le sommet donné par `/players/{id}/elo` peut dépasser un peu tous les points, car il est relevé après chaque match, et l'historique à la fin de chaque tournoi.
+
+La probabilité de victoire utilise les dernières notes de chaque joueur. Pour un joueur retraité ou absent (`isActive` à `false`), elle suppose qu'il a gardé le niveau de ses derniers matchs : elle est donc moins fiable. Si l'un des deux n'a aucun match sur la surface, seules les notes globales comptent (`usesSurfaceRatings` à `false`).
 
 Les autres listes acceptent `page` (1 par défaut) et `pageSize` (20 par défaut, 100 au maximum). Les erreurs suivent le format `ProblemDetails`. La description OpenAPI est sur `/openapi/v1.json`.
 
@@ -243,6 +246,38 @@ Elles ont été comparées au [classement Elo de Tennis Abstract](https://tennis
 | Stefanos Tsitsipas | 2138 (mai 2021) | 2164 (mai 2021) |
 
 L'écart est plus grand pour quelques joueurs, comme Sinner. La pénalité après une longue absence, que ce projet n'applique pas, est une explication possible, non vérifiée. Autre limite : la liste ne contient que des joueurs classés fin 2026, donc aucun ancien champion retraité. Les 20 premiers matchs de chaque joueur sont exclus de la recherche du sommet, car la note y varie trop.
+
+### Les probabilités sont-elles justes ?
+
+Chaque match du circuit principal est prédit avec les notes d'avant ce match, puis comparé au résultat. Les réglages ont été choisis sur 2013-2019 (20 065 matchs) et contrôlés sur 2020-2026 (17 357 matchs). Pour refaire la mesure sur la base, sans rien y écrire :
+
+```
+dotnet run --project src/TennisElo.Importer -- calibrate
+```
+
+**Poids de la surface.** La moyenne à parts égales, reprise de Tennis Abstract, convient aussi à ces données : aucun autre poids n'est nettement meilleur.
+
+| Poids de la note de surface | Brier, réglage | Brier, contrôle |
+| --- | --- | --- |
+| 0 % (note globale seule) | 0,2017 | 0,2110 |
+| 30 % | 0,1995 | 0,2092 |
+| **50 %** | **0,1992** | **0,2094** |
+| 70 % | 0,1999 | 0,2108 |
+| 100 % (note de surface seule) | 0,2026 | 0,2145 |
+
+**Longueur du match.** En 3 sets, les probabilités brutes étaient trop sûres d'elles, car un match court laisse plus de place aux surprises. L'écart de notes y est donc multiplié par 0,8. Voici la part de victoires du favori, en 3 sets, sur la période de contrôle :
+
+| Annoncé | Réel | Annoncé après correction | Réel |
+| --- | --- | --- | --- |
+| 55,0 % | 53,9 % | 54,9 % | 54,9 % |
+| 64,8 % | 60,4 % | 64,7 % | 62,9 % |
+| 74,9 % | 70,7 % | 74,4 % | 74,2 % |
+| 84,4 % | 79,6 % | 84,2 % | 85,8 % |
+| 93,8 % | 90,4 % | 93,1 % | 94,2 % |
+
+En 5 sets, aucune correction n'est appliquée : celle qui a été testée n'améliorait pas la période de contrôle. Les favoris annoncés vers 85 % y gagnent un peu plus souvent que prévu (89,7 % sur 535 matchs).
+
+Limite : la note de départ à 1200 a été choisie sur 2013-2026. La période de contrôle n'est donc pas entièrement neuve pour ce réglage.
 
 ## Sources
 
