@@ -24,24 +24,19 @@ public static class EloRatingEngine
     /// </summary>
     public static EloResult Compute(IEnumerable<Match> matches)
     {
-        var ratings = new Dictionary<int, EloRating>();
+        var table = new EloTable();
         var history = new Dictionary<(int, string), EloRating>();
 
-        foreach (var match in InPlayingOrder(matches.Where(m => m.CountsForElo())))
+        foreach (var match in GetCountedMatchesInOrder(matches))
         {
-            var date = GetDate(match);
-            var winner = ratings.GetValueOrDefault(match.WinnerId) ?? NewPlayer(match.WinnerId, date);
-            var loser = ratings.GetValueOrDefault(match.LoserId) ?? NewPlayer(match.LoserId, date);
-
-            var (winnerRating, loserRating) = EloCalculator.Update(
-                winner.Rating, winner.MatchesPlayed, loser.Rating, loser.MatchesPlayed);
+            var (winner, loser) = table.Apply(match, GetDate(match));
 
             // Each match replaces the previous one of the same tournament: only the last one stays in the history.
-            ratings[winner.PlayerId] = history[(winner.PlayerId, match.TournamentId)] = AfterMatch(winner, winnerRating, date);
-            ratings[loser.PlayerId] = history[(loser.PlayerId, match.TournamentId)] = AfterMatch(loser, loserRating, date);
+            history[(winner.PlayerId, match.TournamentId)] = winner;
+            history[(loser.PlayerId, match.TournamentId)] = loser;
         }
 
-        return new EloResult(ratings.Values, history);
+        return new EloResult(table.Ratings, history);
     }
 
     /// <summary>
@@ -51,27 +46,14 @@ public static class EloRatingEngine
     public static EloResult ComputeForSurface(IEnumerable<Match> matches, Surface surface) =>
         Compute(matches.Where(m => GetTournament(m).Surface == surface));
 
-    private static EloRating AfterMatch(EloRating previous, double rating, DateOnly date)
-    {
-        var matchesPlayed = previous.MatchesPlayed + 1;
-        var peak = previous.Peak;
-
-        // Strictly higher: when the same rating is reached again, the first date is kept.
-        if (matchesPlayed > MatchesBeforePeak && (peak is null || rating > peak.Rating))
-        {
-            peak = new EloPeak(rating, date);
-        }
-
-        return new EloRating(previous.PlayerId, rating, matchesPlayed, date, peak);
-    }
-
     /// <summary>
-    /// The source only gives the start date of the tournament, and its match numbers sometimes contradict
-    /// the rounds, so the round comes first. The order of tournaments starting on the same day is arbitrary,
-    /// but always the same.
+    /// Matches that count for Elo, in playing order. The source only gives the start date of the tournament,
+    /// and its match numbers sometimes contradict the rounds, so the round comes first. The order of tournaments
+    /// starting on the same day is arbitrary, but always the same.
     /// </summary>
-    private static IEnumerable<Match> InPlayingOrder(IEnumerable<Match> matches) =>
+    internal static IEnumerable<Match> GetCountedMatchesInOrder(IEnumerable<Match> matches) =>
         matches
+            .Where(m => m.CountsForElo())
             .OrderBy(GetDate)
             .ThenBy(m => m.TournamentId, StringComparer.Ordinal)
             .ThenBy(m => m.Round)
@@ -82,7 +64,4 @@ public static class EloRatingEngine
     private static Tournament GetTournament(Match match) =>
         match.Tournament
         ?? throw new ArgumentException($"The tournament of match {match.TournamentId}/{match.MatchNumber} is not loaded.");
-
-    private static EloRating NewPlayer(int playerId, DateOnly date) =>
-        new(playerId, EloCalculator.InitialRating, 0, date, null);
 }

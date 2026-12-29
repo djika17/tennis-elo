@@ -10,6 +10,7 @@ using TennisElo.Api.PlayerElo;
 using TennisElo.Api.Players;
 using TennisElo.Api.PlayerStats;
 using TennisElo.Api.Tournaments;
+using TennisElo.Api.WinProbability;
 using TennisElo.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,6 +40,7 @@ builder.Services.AddScoped<MatchService>();
 builder.Services.AddScoped<HeadToHeadService>();
 builder.Services.AddScoped<PlayerStatsService>();
 builder.Services.AddScoped<PlayerEloService>();
+builder.Services.AddScoped<WinProbabilityService>();
 builder.Services.AddScoped<EloRankingService>();
 
 builder.Services.AddHostedService<DatabaseWarmup>();
@@ -87,6 +89,7 @@ app.MapMatchEndpoints();
 app.MapHeadToHeadEndpoints();
 app.MapPlayerStatsEndpoints();
 app.MapPlayerEloEndpoints();
+app.MapWinProbabilityEndpoints();
 app.MapEloRankingEndpoints();
 
 app.Run();
